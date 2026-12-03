@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronsRight,
   ClipboardPlus,
+  CreditCard,
   DollarSign,
   FileText,
   FlaskConical,
@@ -30,6 +31,9 @@ import {
 import PharmacyDashboard from '../pharmacy/PharmacyDashboard'
 import LaboratoryDashboard from '../laboratory/LaboratoryDashboard'
 import PatientManagement from '../patients/PatientManagement'
+import AppointmentManagement from '../appointments/AppointmentManagement'
+import MedicalRecordsDashboard from '../medical-records/MedicalRecordsDashboard'
+import BillingDashboard from '../billing/BillingDashboard'
 
 const admissions = [21, 29, 69, 61, 38, 64, 46, 25, 65, 67, 63, 53, 39, 21, 63, 41, 37, 20, 52, 61, 63, 43, 29, 58, 21, 50, 42, 44, 22, 56, 50]
 const appointmentTypes = [
@@ -171,11 +175,50 @@ function AdminDashboard() {
         onBack={() => setActiveTopLink('Admin')}
         onPharmacy={() => setActiveTopLink('Pharmacy')}
         onLaboratory={() => setActiveTopLink('Lab')}
+        onAppointments={() => setActiveTopLink('Appointments')}
+        onMedicalRecords={() => setActiveTopLink('Records')}
+        onBilling={() => setActiveTopLink('Billing')}
+      />
+    )
+  }
+  if (activeTopLink === 'Appointments') {
+    return (
+      <AppointmentManagement
+        onBack={() => setActiveTopLink('Admin')}
+        onPatients={() => setActiveTopLink('Patients')}
+        onPharmacy={() => setActiveTopLink('Pharmacy')}
+        onLaboratory={() => setActiveTopLink('Lab')}
+        onMedicalRecords={() => setActiveTopLink('Records')}
+        onBilling={() => setActiveTopLink('Billing')}
+      />
+    )
+  }
+  if (activeTopLink === 'Records') {
+    return (
+      <MedicalRecordsDashboard
+        onBack={() => setActiveTopLink('Admin')}
+        onPatients={() => setActiveTopLink('Patients')}
+        onAppointments={() => setActiveTopLink('Appointments')}
+        onPharmacy={() => setActiveTopLink('Pharmacy')}
+        onLaboratory={() => setActiveTopLink('Lab')}
+        onBilling={() => setActiveTopLink('Billing')}
+      />
+    )
+  }
+  if (activeTopLink === 'Billing') {
+    return (
+      <BillingDashboard
+        onBack={() => setActiveTopLink('Admin')}
+        onPatients={() => setActiveTopLink('Patients')}
+        onAppointments={() => setActiveTopLink('Appointments')}
+        onPharmacy={() => setActiveTopLink('Pharmacy')}
+        onLaboratory={() => setActiveTopLink('Lab')}
+        onMedicalRecords={() => setActiveTopLink('Records')}
       />
     )
   }
   if (activeTopLink === 'Pharmacy') {
-    return <PharmacyDashboard onBack={() => setActiveTopLink('Admin')} />
+    return <PharmacyDashboard onBack={() => setActiveTopLink('Admin')} onBilling={() => setActiveTopLink('Billing')} />
   }
   if (activeTopLink === 'Lab') {
     return (
@@ -183,6 +226,9 @@ function AdminDashboard() {
         onBack={() => setActiveTopLink('Admin')}
         onPharmacy={() => setActiveTopLink('Pharmacy')}
         onPatients={() => setActiveTopLink('Patients')}
+        onAppointments={() => setActiveTopLink('Appointments')}
+        onMedicalRecords={() => setActiveTopLink('Records')}
+        onBilling={() => setActiveTopLink('Billing')}
       />
     )
   }
@@ -215,6 +261,7 @@ function AdminDashboard() {
             { label: 'Appointments', icon: CalendarCheck, color: 'text-emerald-400' },
             { label: 'Lab', icon: FlaskConical, color: 'text-blue-400' },
             { label: 'Pharmacy', icon: Pill, color: 'text-purple-400' },
+            { label: 'Billing', icon: CreditCard, color: 'text-cyan-400' },
             { label: 'Admin', icon: Settings, color: 'text-rose-400' },
           ].map(({ label, icon: Icon, color }) => (
             <button
@@ -287,6 +334,9 @@ function AdminDashboard() {
               onClick={() => {
                 setActiveSection(label)
                 if (label === 'Patients') setActiveTopLink('Patients')
+                if (label === 'Appointments') setActiveTopLink('Appointments')
+                if (label === 'Records') setActiveTopLink('Records')
+                if (label === 'Billing') setActiveTopLink('Billing')
                 if (label === 'Pharmacy') setActiveTopLink('Pharmacy')
                 if (label === 'Laboratory') setActiveTopLink('Lab')
               }}

@@ -124,6 +124,7 @@ const navigation = [
   { label: 'Doctors', icon: UserRound },
   { label: 'Appointments', icon: CalendarDays },
   { label: 'Pharmacy', icon: Pill },
+  { label: 'Medical Records', icon: ClipboardList },
   { label: 'Blood Bank', icon: Activity },
   { label: 'Beds', icon: Bed },
   { label: 'Lab Tests', icon: Activity },
@@ -201,10 +202,16 @@ function LaboratoryDashboard({
   onBack,
   onPharmacy,
   onPatients,
+  onAppointments,
+  onMedicalRecords,
+  onBilling,
 }: {
   onBack: () => void
   onPharmacy: () => void
   onPatients: () => void
+  onAppointments: () => void
+  onMedicalRecords: () => void
+  onBilling: () => void
 }) {
   const [tests, setTests] = useState(initialTests)
   const [activeModule, setActiveModule] = useState('Lab Tests')
@@ -276,6 +283,18 @@ function LaboratoryDashboard({
     }
     if (label === 'Patients') {
       onPatients()
+      return
+    }
+    if (label === 'Appointments') {
+      onAppointments()
+      return
+    }
+    if (label === 'Medical Records') {
+      onMedicalRecords()
+      return
+    }
+    if (label === 'Billing') {
+      onBilling()
       return
     }
     setActiveModule(label)

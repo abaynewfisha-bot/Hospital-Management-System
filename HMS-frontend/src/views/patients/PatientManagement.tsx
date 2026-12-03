@@ -167,6 +167,7 @@ const globalModules = [
   { label: 'Patients', icon: Users },
   { label: 'Doctors', icon: Stethoscope },
   { label: 'Appointments', icon: CalendarDays },
+  { label: 'Medical Records', icon: ClipboardList },
   { label: 'Pharmacy', icon: Pill },
   { label: 'Blood Bank', icon: Droplet },
   { label: 'Beds', icon: Bed },
@@ -267,10 +268,16 @@ function PatientManagement({
   onBack,
   onPharmacy,
   onLaboratory,
+  onAppointments,
+  onMedicalRecords,
+  onBilling,
 }: {
   onBack: () => void
   onPharmacy: () => void
   onLaboratory: () => void
+  onAppointments: () => void
+  onMedicalRecords: () => void
+  onBilling: () => void
 }) {
   const [patients, setPatients] = useState(initialPatients)
   const [activeGlobal, setActiveGlobal] = useState('Patients')
@@ -295,6 +302,9 @@ function PatientManagement({
     if (label === 'Dashboard') onBack()
     if (label === 'Pharmacy') onPharmacy()
     if (label === 'Lab Tests') onLaboratory()
+    if (label === 'Appointments') onAppointments()
+    if (label === 'Medical Records') onMedicalRecords()
+    if (label === 'Billing') onBilling()
     if (label === 'Patients') setActiveSection('New Patient Registration')
   }
 
@@ -380,7 +390,7 @@ function PatientManagement({
       </aside>
 
       <div className="fixed inset-x-0 top-[54px] z-20 flex gap-1 overflow-x-auto border-b border-[#dfe4e8] bg-[#3e4f6b] px-2 py-1.5 text-white lg:hidden">
-        {globalModules.filter((module) => ['Dashboard', 'Patients', 'Pharmacy', 'Lab Tests'].includes(module.label)).map(({ label, icon: Icon }) => (
+        {globalModules.filter((module) => ['Dashboard', 'Patients', 'Appointments', 'Medical Records', 'Pharmacy', 'Lab Tests', 'Billing'].includes(module.label)).map(({ label, icon: Icon }) => (
           <button key={label} onClick={() => navigateGlobal(label)} className={`flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] ${activeGlobal === label ? 'bg-white/20 font-semibold' : 'text-white/75'}`}><Icon size={12} />{label}</button>
         ))}
         <button onClick={() => setRegistrationOpen(!registrationOpen)} className="flex shrink-0 items-center gap-1 rounded-md px-2.5 py-2 text-[9px] text-white/75"><Menu size={12} />Registration</button>
