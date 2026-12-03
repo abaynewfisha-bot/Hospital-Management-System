@@ -6,21 +6,25 @@ import {
   Bell,
   Boxes,
   CalendarDays,
+  ChartNoAxesCombined,
   Check,
   ChevronDown,
   ClipboardList,
   LayoutDashboard,
-  Menu,
   Package,
   Plus,
   Search,
+  Settings,
+  ShoppingBasket,
+  Store,
   ShieldCheck,
   ShoppingCart,
   Truck,
   X,
+  Download,
 } from 'lucide-react'
 
-type PharmacyPage = 'Dashboard' | 'Inventory' | 'Prescriptions'
+type PharmacyPage = 'Dashboard' | 'Inventory' | 'Purchases' | 'Sales' | 'Suppliers' | 'Reports' | 'Settings' | 'Prescriptions'
 type Medicine = {
   name: string
   category: string
@@ -47,6 +51,27 @@ const prescriptions = [
   { id: 'RX-10480', patient: 'Mia Brown', medicine: 'Ibuprofen 400mg', quantity: '12 tablets', prescriber: 'Dr. Chen', date: 'Today, 9:56 AM', status: 'Dispensed' },
   { id: 'RX-10479', patient: 'Liam Davis', medicine: 'Vitamin D3 60K', quantity: '4 capsules', prescriber: 'Dr. Morgan', date: 'Today, 9:24 AM', status: 'Pending' },
   { id: 'RX-10478', patient: 'Sophia Wilson', medicine: 'Cetirizine 10mg', quantity: '30 tablets', prescriber: 'Dr. Lewis', date: 'Today, 8:51 AM', status: 'Dispensed' },
+]
+
+const initialPurchases = [
+  { id: 'PO-2081', supplier: 'MedCore Distributors', items: 12, amount: 'Rs 42,800', expected: 'Today', status: 'In transit' },
+  { id: 'PO-2080', supplier: 'HealthFirst Pharma', items: 8, amount: 'Rs 18,450', expected: 'Today', status: 'Pending' },
+  { id: 'PO-2079', supplier: 'GreenCross Medical', items: 16, amount: 'Rs 56,200', expected: 'Yesterday', status: 'Received' },
+  { id: 'PO-2078', supplier: 'MedCore Distributors', items: 6, amount: 'Rs 12,600', expected: '28 Jun 2026', status: 'Received' },
+]
+
+const salesRecords = [
+  { id: 'INV-8421', customer: 'Walk-in customer', items: 3, total: 'Rs 1,250', time: '10:42 AM', payment: 'Paid' },
+  { id: 'INV-8420', customer: 'Ava Johnson', items: 2, total: 'Rs 840', time: '10:18 AM', payment: 'Paid' },
+  { id: 'INV-8419', customer: 'Walk-in customer', items: 1, total: 'Rs 320', time: '9:56 AM', payment: 'Paid' },
+  { id: 'INV-8418', customer: 'Noah Williams', items: 4, total: 'Rs 2,180', time: '9:24 AM', payment: 'Pending' },
+]
+
+const suppliers = [
+  { name: 'MedCore Distributors', contact: 'orders@medcore.example', products: 84, lastOrder: 'Today', status: 'Active' },
+  { name: 'HealthFirst Pharma', contact: 'supply@healthfirst.example', products: 62, lastOrder: 'Yesterday', status: 'Active' },
+  { name: 'GreenCross Medical', contact: 'team@greencross.example', products: 47, lastOrder: '28 Jun 2026', status: 'Active' },
+  { name: 'WellSpring Labs', contact: 'sales@wellspring.example', products: 29, lastOrder: '22 Jun 2026', status: 'Review' },
 ]
 
 const salesBars = [
@@ -194,11 +219,18 @@ function PharmacyDashboard({ onBack }: { onBack: () => void }) {
   const [activePage, setActivePage] = useState<PharmacyPage>('Dashboard')
   const [medicines, setMedicines] = useState(initialMedicines)
   const [prescriptionRows, setPrescriptionRows] = useState(prescriptions)
+  const [purchaseRows, setPurchaseRows] = useState(initialPurchases)
   const [query, setQuery] = useState('')
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [prescriptionFilter, setPrescriptionFilter] = useState('All')
   const [selectedPrescription, setSelectedPrescription] = useState('')
+  const [settings, setSettings] = useState({
+    reorderLevel: '10',
+    expiryAlertDays: '30',
+    emailAlerts: true,
+    requireApproval: false,
+  })
 
   const filteredMedicines = useMemo(
     () => medicines.filter((medicine) => `${medicine.name} ${medicine.category} ${medicine.batch}`.toLowerCase().includes(query.toLowerCase())),
@@ -226,12 +258,41 @@ function PharmacyDashboard({ onBack }: { onBack: () => void }) {
     window.setTimeout(() => setNotice(''), 3500)
   }
 
+  function exportInventoryReport() {
+    const rows = [
+      ['Medicine', 'Category', 'Batch', 'Expiry', 'Stock', 'Reorder level'],
+      ...medicines.map(({ name, category, batch, expiry, stock, reorderAt }) => [name, category, batch, expiry, String(stock), String(reorderAt)]),
+    ]
+    const csv = rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const downloadLink = document.createElement('a')
+    downloadLink.href = url
+    downloadLink.download = 'medistock-inventory-report.csv'
+    downloadLink.click()
+    URL.revokeObjectURL(url)
+  }
+
   const lowStockCount = medicines.filter((medicine) => medicine.stock <= medicine.reorderAt).length
   const navItems = [
     { label: 'Dashboard' as const, icon: LayoutDashboard },
     { label: 'Inventory' as const, icon: Boxes },
+    { label: 'Purchases' as const, icon: ShoppingBasket },
+    { label: 'Sales' as const, icon: ShoppingCart },
+    { label: 'Suppliers' as const, icon: Store },
+    { label: 'Reports' as const, icon: ChartNoAxesCombined },
+    { label: 'Settings' as const, icon: Settings },
     { label: 'Prescriptions' as const, icon: ClipboardList },
   ]
+  const pageDescriptions: Record<PharmacyPage, string> = {
+    Dashboard: 'Monitor stock, prescriptions and daily pharmacy operations.',
+    Inventory: 'Manage medicines, batches, stock levels and expiry dates.',
+    Purchases: 'Track supplier orders and receive incoming stock.',
+    Sales: 'Review daily sales and payment activity.',
+    Suppliers: 'Manage supplier details and recent purchase activity.',
+    Reports: 'Review inventory performance and export stock reports.',
+    Settings: 'Configure stock thresholds and pharmacy alerts.',
+    Prescriptions: 'Review and dispense patient prescriptions.',
+  }
 
   return (
     <div className="min-h-screen bg-[#edf2ef] font-sans text-[#20312a]">
@@ -299,12 +360,8 @@ function PharmacyDashboard({ onBack }: { onBack: () => void }) {
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <span className="mb-1.5 block text-[8px] font-bold uppercase tracking-[1.2px] text-[#53816a]">Pharmacy inventory system</span>
-              <h1 className="mb-0 text-[22px] font-bold tracking-tight text-[#1d3028] sm:text-[25px]">
-                {activePage === 'Dashboard' ? 'Inventory Overview' : activePage}
-              </h1>
-              <p className="mb-0 mt-1 text-[10px] text-[#7d8b84]">
-                {activePage === 'Dashboard' ? 'Monitor stock, prescriptions and daily pharmacy operations.' : activePage === 'Inventory' ? 'Manage medicines, batches, stock levels and expiry dates.' : 'Review and dispense patient prescriptions.'}
-              </p>
+              <h1 className="mb-0 text-[22px] font-bold tracking-tight text-[#1d3028] sm:text-[25px]">{activePage === 'Dashboard' ? 'Inventory Overview' : activePage}</h1>
+              <p className="mb-0 mt-1 text-[10px] text-[#7d8b84]">{pageDescriptions[activePage]}</p>
             </div>
             <div className="flex items-center gap-2">
               {activePage === 'Inventory' && (
@@ -376,6 +433,144 @@ function PharmacyDashboard({ onBack }: { onBack: () => void }) {
               </div>
               <MedicineTable medicines={filteredMedicines} />
             </section>
+          )}
+
+          {activePage === 'Purchases' && (
+            <section className="overflow-hidden rounded-2xl border border-[#e5ebe8] bg-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-5">
+                <div>
+                  <h2 className="m-0 text-sm font-bold text-[#1b2b26]">Purchase orders</h2>
+                  <p className="mb-0 mt-1 text-[9px] text-[#87948e]">Track supplier deliveries and receive stock into inventory</p>
+                </div>
+                <span className="rounded-lg bg-[#fff4dd] px-3 py-2 text-[9px] font-medium text-[#a2782a]">{purchaseRows.filter((order) => order.status !== 'Received').length} awaiting delivery</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[690px] border-collapse text-left">
+                  <thead><tr className="border-y border-[#e8eeeb] bg-[#fafcfb] text-[9px] font-semibold uppercase tracking-wide text-[#91a099]">
+                    <th className="px-4 py-3">Order</th><th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Items</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Expected</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Action</th>
+                  </tr></thead>
+                  <tbody>{purchaseRows.map((order) => (
+                    <tr className="border-b border-[#f0f3f1] last:border-0" key={order.id}>
+                      <td className="px-4 py-3 text-[10px] font-semibold text-[#365347]">{order.id}</td>
+                      <td className="px-4 py-3 text-[10px] text-[#53665c]">{order.supplier}</td>
+                      <td className="px-4 py-3 text-[10px] text-[#66756f]">{order.items} products</td>
+                      <td className="px-4 py-3 text-[10px] font-medium text-[#405149]">{order.amount}</td>
+                      <td className="px-4 py-3 text-[10px] text-[#66756f]">{order.expected}</td>
+                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-[8px] font-medium ${order.status === 'Received' ? 'bg-[#e7f5eb] text-[#31855a]' : 'bg-[#fff2d6] text-[#9d7524]'}`}>{order.status}</span></td>
+                      <td className="px-4 py-3">{order.status !== 'Received' && <button onClick={() => setPurchaseRows((current) => current.map((row) => row.id === order.id ? { ...row, status: 'Received' } : row))} className="rounded-md border border-[#dce9e1] px-2.5 py-1.5 text-[9px] font-medium text-[#168451] hover:bg-[#f0f8f3]">Receive stock</button>}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {activePage === 'Sales' && (
+            <section className="overflow-hidden rounded-2xl border border-[#e5ebe8] bg-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-5">
+                <div>
+                  <h2 className="m-0 text-sm font-bold text-[#1b2b26]">Sales transactions</h2>
+                  <p className="mb-0 mt-1 text-[9px] text-[#87948e]">Today&apos;s completed and pending payments</p>
+                </div>
+                <strong className="text-sm font-bold text-[#168451]">Rs 48,250 <span className="text-[9px] font-normal text-[#81908a]">today</span></strong>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[620px] border-collapse text-left">
+                  <thead><tr className="border-y border-[#e8eeeb] bg-[#fafcfb] text-[9px] font-semibold uppercase tracking-wide text-[#91a099]">
+                    <th className="px-4 py-3">Invoice</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Items</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Time</th><th className="px-4 py-3">Payment</th>
+                  </tr></thead>
+                  <tbody>{salesRecords.map((sale) => (
+                    <tr className="border-b border-[#f0f3f1] last:border-0" key={sale.id}>
+                      <td className="px-4 py-3 text-[10px] font-semibold text-[#365347]">{sale.id}</td>
+                      <td className="px-4 py-3 text-[10px] text-[#53665c]">{sale.customer}</td>
+                      <td className="px-4 py-3 text-[10px] text-[#66756f]">{sale.items}</td>
+                      <td className="px-4 py-3 text-[10px] font-semibold text-[#405149]">{sale.total}</td>
+                      <td className="px-4 py-3 text-[10px] text-[#66756f]">{sale.time}</td>
+                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-[8px] font-medium ${sale.payment === 'Paid' ? 'bg-[#e7f5eb] text-[#31855a]' : 'bg-[#fff2d6] text-[#9d7524]'}`}>{sale.payment}</span></td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {activePage === 'Suppliers' && (
+            <section className="overflow-hidden rounded-2xl border border-[#e5ebe8] bg-white shadow-sm">
+              <div className="px-4 py-4 sm:px-5">
+                <h2 className="m-0 text-sm font-bold text-[#1b2b26]">Supplier directory</h2>
+                <p className="mb-0 mt-1 text-[9px] text-[#87948e]">Supplier contacts and recent order activity</p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[650px] border-collapse text-left">
+                  <thead><tr className="border-y border-[#e8eeeb] bg-[#fafcfb] text-[9px] font-semibold uppercase tracking-wide text-[#91a099]">
+                    <th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Products</th><th className="px-4 py-3">Last order</th><th className="px-4 py-3">Status</th>
+                  </tr></thead>
+                  <tbody>{suppliers.map((supplier) => (
+                    <tr className="border-b border-[#f0f3f1] last:border-0" key={supplier.name}>
+                      <td className="px-4 py-3"><span className="flex items-center gap-2 text-[10px] font-semibold text-[#405149]"><span className="grid size-7 place-items-center rounded-lg bg-[#e8f4ec] text-[#238255]"><Store size={13} /></span>{supplier.name}</span></td>
+                      <td className="px-4 py-3 text-[10px] text-[#66756f]">{supplier.contact}</td>
+                      <td className="px-4 py-3 text-[10px] text-[#66756f]">{supplier.products}</td>
+                      <td className="px-4 py-3 text-[10px] text-[#66756f]">{supplier.lastOrder}</td>
+                      <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-[8px] font-medium ${supplier.status === 'Active' ? 'bg-[#e7f5eb] text-[#31855a]' : 'bg-[#fff2d6] text-[#9d7524]'}`}>{supplier.status}</span></td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {activePage === 'Reports' && (
+            <div className="space-y-4">
+              <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                {[
+                  ['Inventory value', 'Rs 684,250', 'Current stock at cost'],
+                  ['Items in stock', medicines.reduce((sum, medicine) => sum + medicine.stock, 0).toLocaleString(), 'Units across tracked batches'],
+                  ['Low-stock items', lowStockCount.toString(), 'Need review or reorder'],
+                  ['Prescription fills', prescriptionRows.length.toString(), 'Recorded today'],
+                ].map(([label, value, note]) => (
+                  <article className="rounded-xl border border-[#e4ebe7] bg-white p-4 shadow-sm" key={label}>
+                    <span className="text-[9px] font-medium text-[#829089]">{label}</span>
+                    <strong className="mt-2 block text-xl font-bold text-[#263830]">{value}</strong>
+                    <span className="mt-1 block text-[9px] text-[#87948e]">{note}</span>
+                  </article>
+                ))}
+              </section>
+              <section className="rounded-2xl border border-[#e5ebe8] bg-white p-4 shadow-sm sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h2 className="m-0 text-sm font-bold text-[#1b2b26]">Inventory report</h2><p className="mb-0 mt-1 text-[9px] text-[#87948e]">Current batch-level stock summary</p></div>
+                  <button onClick={exportInventoryReport} className="flex items-center gap-1.5 rounded-lg border border-[#dce9e1] px-3 py-2 text-[9px] font-semibold text-[#168451] transition hover:bg-[#f0f8f3]"><Download size={13} /> Export CSV</button>
+                </div>
+                <div className="mt-4"><MedicineTable medicines={filteredMedicines} /></div>
+              </section>
+            </div>
+          )}
+
+          {activePage === 'Settings' && (
+            <form onSubmit={(event) => { event.preventDefault(); setNotice('Pharmacy settings saved.'); window.setTimeout(() => setNotice(''), 3500) }} className="max-w-3xl space-y-4">
+              <section className="rounded-2xl border border-[#e5ebe8] bg-white p-4 shadow-sm sm:p-5">
+                <h2 className="m-0 text-sm font-bold text-[#1b2b26]">Inventory settings</h2>
+                <p className="mb-4 mt-1 text-[9px] text-[#87948e]">Set default stock thresholds and expiry reminders.</p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-1.5 text-[9px] font-medium text-[#62746a]">Default reorder level<input type="number" min="0" value={settings.reorderLevel} onChange={(event) => setSettings((current) => ({ ...current, reorderLevel: event.target.value }))} className="h-10 rounded-lg border border-[#dfe8e2] px-3 text-xs text-[#273a30] outline-none focus:border-[#55a879]" /></label>
+                  <label className="grid gap-1.5 text-[9px] font-medium text-[#62746a]">Expiry alert window (days)<input type="number" min="1" value={settings.expiryAlertDays} onChange={(event) => setSettings((current) => ({ ...current, expiryAlertDays: event.target.value }))} className="h-10 rounded-lg border border-[#dfe8e2] px-3 text-xs text-[#273a30] outline-none focus:border-[#55a879]" /></label>
+                </div>
+              </section>
+              <section className="rounded-2xl border border-[#e5ebe8] bg-white p-4 shadow-sm sm:p-5">
+                <h2 className="m-0 text-sm font-bold text-[#1b2b26]">Notifications &amp; approvals</h2>
+                <p className="mb-4 mt-1 text-[9px] text-[#87948e]">Choose which stock events need your attention.</p>
+                <div className="divide-y divide-[#edf1ee]">
+                  <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
+                    <span><strong className="block text-[10px] font-semibold text-[#405149]">Low stock email alerts</strong><small className="mt-1 block text-[9px] text-[#87948e]">Notify the pharmacy team when stock falls below reorder levels.</small></span>
+                    <input type="checkbox" checked={settings.emailAlerts} onChange={(event) => setSettings((current) => ({ ...current, emailAlerts: event.target.checked }))} className="size-4 accent-[#168451]" />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
+                    <span><strong className="block text-[10px] font-semibold text-[#405149]">Require approval for adjustments</strong><small className="mt-1 block text-[9px] text-[#87948e]">Require an administrator to approve manual stock changes.</small></span>
+                    <input type="checkbox" checked={settings.requireApproval} onChange={(event) => setSettings((current) => ({ ...current, requireApproval: event.target.checked }))} className="size-4 accent-[#168451]" />
+                  </label>
+                </div>
+              </section>
+              <button type="submit" className="rounded-lg bg-[#168451] px-4 py-2.5 text-[10px] font-semibold text-white transition hover:bg-[#116e43]">Save settings</button>
+            </form>
           )}
 
           {activePage === 'Prescriptions' && (
