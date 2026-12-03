@@ -18,6 +18,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
+import { dashboardService, type ReportSummary } from '../../services/dashboardService'
 
 type ReportType = 'Financial' | 'Patient Statistics' | 'Department Performance' | 'Appointments'
 type ReportRecord = {
@@ -81,17 +82,37 @@ const hospitalModules: { label: string; icon: typeof Home }[] = [
   { label: 'Pharmacy', icon: Pill },
 ]
 
-function createReportSummary(type: ReportType) {
+function createReportSummary(type: ReportType, data: ReportSummary) {
+  const currency = (amount: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)
   if (type === 'Financial') {
-    return ['Total payments received: $14,856.75', 'Adjustments: -$865.40', 'Net payments received: $13,991.35', 'Outstanding balance: $3,275.00']
+    return [
+      `Billed during period: ${currency(Number(data.finance.billed))}`,
+      `Payments received: ${currency(Number(data.finance.paid))}`,
+      `Outstanding balance: ${currency(Number(data.finance.outstanding))}`,
+      `Period: ${data.period.from} to ${data.period.to}`,
+    ]
   }
   if (type === 'Patient Statistics') {
-    return ['Average daily patients: 147', 'Patient satisfaction: 94.5%', 'Admissions this month: 2,548', 'Bed occupancy rate: 78%']
+    return [
+      `Registered patients: ${Number(data.patients.total).toLocaleString()}`,
+      `New patients during period: ${Number(data.patients.newPatients).toLocaleString()}`,
+      `Period: ${data.period.from} to ${data.period.to}`,
+    ]
   }
   if (type === 'Department Performance') {
-    return ['Top performing department: Cardiology', 'Average service rating: 4.8 / 5', 'Completed visits: 1,284', 'Departments reporting: 8']
+    const topDepartment = data.byDepartment[0]
+    return [
+      topDepartment ? `Most appointments: ${topDepartment.department} (${Number(topDepartment.appointments).toLocaleString()})` : 'No department activity recorded.',
+      `Departments reporting: ${data.byDepartment.length}`,
+      `Appointments during period: ${Number(data.appointments.total).toLocaleString()}`,
+    ]
   }
-  return ['Appointments scheduled: 684', 'Appointments completed: 612', 'Appointments cancelled: 24', 'No-show rate: 3.5%']
+  return [
+    `Appointments scheduled: ${Number(data.appointments.total).toLocaleString()}`,
+    `Appointments completed: ${Number(data.appointments.completed).toLocaleString()}`,
+    `Appointments cancelled: ${Number(data.appointments.cancelled).toLocaleString()}`,
+    `No-shows: ${Number(data.appointments.noShows).toLocaleString()}`,
+  ]
 }
 
 function downloadReport(report: ReportRecord) {
@@ -147,22 +168,28 @@ function ReportsDashboard({
     if (label === 'Staff') onStaff()
   }
 
-  function generateReport(type: ReportType) {
+  async function generateReport(type: ReportType) {
     const definition = reportDefinitions.find((item) => item.type === type)
     if (!definition) return
     const createdAt = new Date()
     const month = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(createdAt)
     const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(createdAt)
-    const report: ReportRecord = {
-      id: `RPT-${createdAt.getTime()}`,
-      title: `${month} ${type === 'Appointments' ? 'Appointment Summary' : type === 'Patient Statistics' ? 'Patient Statistics' : type === 'Department Performance' ? 'Department Performance' : 'Financial Summary'}`,
-      type,
-      generatedAt: dateLabel,
-      generatedBy: 'Admin User',
-      summary: createReportSummary(type),
+    try {
+      const from = new Date(createdAt.getFullYear(), createdAt.getMonth(), 1).toISOString().slice(0, 10)
+      const data = await dashboardService.reports({ from, to: createdAt.toISOString().slice(0, 10) })
+      const report: ReportRecord = {
+        id: `RPT-${createdAt.getTime()}`,
+        title: `${month} ${type === 'Appointments' ? 'Appointment Summary' : type === 'Patient Statistics' ? 'Patient Statistics' : type === 'Department Performance' ? 'Department Performance' : 'Financial Summary'}`,
+        type,
+        generatedAt: dateLabel,
+        generatedBy: 'Admin User',
+        summary: createReportSummary(type, data),
+      }
+      setReports((current) => [report, ...current])
+      setNotice(`${definition.title} generated from live hospital data.`)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not generate the report.')
     }
-    setReports((current) => [report, ...current])
-    setNotice(`${definition.title} generated.`)
     window.setTimeout(() => setNotice(''), 3000)
   }
 

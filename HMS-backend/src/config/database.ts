@@ -1,41 +1,46 @@
-import 'dotenv/config'
-import { Pool, type PoolConfig } from 'pg'
+import { Pool, PoolConfig } from "pg";
+import dotenv from "dotenv";
 
-function getPoolConfig(): PoolConfig {
-  const connectionString = process.env.DATABASE_URL
-  if (connectionString) {
+dotenv.config();
+
+const getPoolConfig = (): PoolConfig => {
+  if (process.env.DATABASE_URL) {
     return {
-      connectionString,
-      max: 10,
-      connectionTimeoutMillis: 5_000,
-      idleTimeoutMillis: 30_000,
-    }
+      connectionString: process.env.DATABASE_URL,
+      ssl:
+        process.env.NODE_ENV === "production"
+          ? { rejectUnauthorized: true }
+          : undefined,
+    };
   }
 
-  const { PGHOST, PGUSER, PGDATABASE, PGPASSWORD, PGPORT } = process.env
-  if (!PGHOST || !PGUSER || !PGDATABASE) {
-    throw new Error('Configure DATABASE_URL or set PGHOST, PGUSER, and PGDATABASE before starting the backend.')
+  if (
+    process.env.DB_HOST &&
+    process.env.DB_USER &&
+    process.env.DB_NAME
+  ) {
+    return {
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT) || 5432,
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+    };
   }
 
-  const port = PGPORT ? Number(PGPORT) : undefined
-  if (PGPORT && (!Number.isInteger(port) || Number(port) < 1 || Number(port) > 65535)) {
-    throw new Error('PGPORT must be a valid TCP port.')
-  }
+  throw new Error(
+    "Configure DATABASE_URL or DB_HOST, DB_USER, and DB_NAME in .env"
+  );
+};
 
-  return {
-    host: PGHOST,
-    port,
-    user: PGUSER,
-    password: PGPASSWORD,
-    database: PGDATABASE,
-    max: 10,
-    connectionTimeoutMillis: 5_000,
-    idleTimeoutMillis: 30_000,
-  }
-}
+export const pool = new Pool(getPoolConfig());
 
-export const pool = new Pool(getPoolConfig())
+pool.on("connect", () => {
+  console.log("PostgreSQL connected successfully!");
+});
 
-pool.on('error', (error) => {
-  console.error('Unexpected error from an idle PostgreSQL client:', error.message)
-})
+pool.on("error", (error) => {
+  console.error("PostgreSQL connection error:", error);
+});
+
+export default pool;

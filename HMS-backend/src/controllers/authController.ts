@@ -3,7 +3,7 @@ import type { Request, Response } from 'express'
 import { pool } from '../config/database'
 import { createAccessToken } from '../middleware/authMiddleware'
 import { findUserByEmail, findUserById } from '../models/userModel'
-import { asyncHandler, bodyObject, requiredText, sendData } from '../utils/http'
+import { asyncHandler, bodyObject, camelize, requiredText, sendData } from '../utils/http'
 
 export const login = asyncHandler(async (request: Request, response: Response) => {
   const body = bodyObject(request.body)
@@ -34,5 +34,5 @@ export const me = asyncHandler(async (request: Request, response: Response) => {
     response.status(401).json({ error: 'Account is inactive or no longer exists.' })
     return
   }
-  sendData(response, user)
+  sendData(response, camelize(user))
 })

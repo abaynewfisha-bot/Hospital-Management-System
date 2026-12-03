@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Request, Response } from 'express'
+import type { PoolClient } from 'pg'
 import { pool } from '../config/database'
 import { listAppointments } from '../models/appointmentModel'
 import { asyncHandler, bodyObject, camelize, numericId, optionalText, pagination, requiredText, sendData } from '../utils/http'
@@ -34,7 +35,7 @@ async function doctorIdForRequest(request: Request, suppliedId?: unknown): Promi
 }
 
 async function ensureSlotAvailable(
-  client: Awaited<ReturnType<typeof pool.connect>>,
+  client: PoolClient,
   doctorId: number,
   scheduledAt: string,
   durationMinutes: number,

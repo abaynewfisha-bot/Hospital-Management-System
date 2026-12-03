@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Request, Response } from 'express'
 import { pool } from '../config/database'
 import { searchPatients } from '../models/patientModel'
@@ -99,29 +100,40 @@ function patientValues(body: Record<string, unknown>, creating: boolean) {
 }
 
 function validateDoctorPatientAccess(request: Request, patientId: number) {
-  if (request.user?.role !== 'doctor') return Promise.resolve()
-  return pool.query(
-    `SELECT 1 FROM medical_records mr
-     JOIN doctors d ON d.id = mr.doctor_id
-     WHERE mr.patient_id = $1 AND d.user_id = $2
-     UNION ALL
-     SELECT 1 FROM appointments a
-     JOIN doctors d ON d.id = a.doctor_id
-     WHERE a.patient_id = $1 AND d.user_id = $2
-     LIMIT 1`,
-    [patientId, request.user.id],
-  ).then((result) => {
-    if (!result.rowCount) throw new HttpError(403, 'You do not have access to this patient.')
-  })
+  if (request.user?.role === 'doctor') {
+    return pool.query(
+      `SELECT 1 FROM medical_records mr
+       JOIN doctors d ON d.id = mr.doctor_id
+       WHERE mr.patient_id = $1 AND d.user_id = $2
+       UNION ALL
+       SELECT 1 FROM appointments a
+       JOIN doctors d ON d.id = a.doctor_id
+       WHERE a.patient_id = $1 AND d.user_id = $2
+       LIMIT 1`,
+      [patientId, request.user.id],
+    ).then((result) => {
+      if (!result.rowCount) throw new HttpError(403, 'You do not have access to this patient.')
+    })
+  }
+  if (request.user?.role === 'nurse') {
+    return pool.query(
+      `SELECT 1 FROM nurse_assignments a JOIN nurses n ON n.id=a.nurse_id
+       WHERE n.user_id=$1 AND a.patient_id=$2 AND a.ends_at IS NULL LIMIT 1`,
+      [request.user.id, patientId],
+    ).then((result) => {
+      if (!result.rowCount) throw new HttpError(403, 'You are not assigned to this patient.')
+    })
+  }
+  return Promise.resolve()
 }
 
 export const listPatients = asyncHandler(async (request: Request, response: Response) => {
   const { page, limit, offset } = pagination(request)
   const search = typeof request.query.search === 'string' ? request.query.search.trim().slice(0, 120) : ''
-  const result = await searchPatients(search, limit, offset)
-  sendData(response, result.rows.map((row) => camelize(row)), 200)
+  const result = await searchPatients(search, limit, offset, request.user?.role, request.user?.id)
   response.setHeader('X-Total-Count', result.total)
   response.setHeader('X-Page', page)
+  sendData(response, result.rows.map((row) => camelize(row)), 200)
 })
 
 export const getPatient = asyncHandler(async (request: Request, response: Response) => {
@@ -140,6 +152,7 @@ export const getPatient = asyncHandler(async (request: Request, response: Respon
 export const createPatient = asyncHandler(async (request: Request, response: Response) => {
   const body = bodyObject(request.body)
   const values = patientValues(body, true)
+  values.patient_number = `UMR-${new Date().getFullYear().toString().slice(-2)}${randomUUID().slice(0, 6).toUpperCase()}`
   const columns = Object.keys(values)
   const placeholders = columns.map((_, index) => `$${index + 1}`)
   const result = await pool.query(

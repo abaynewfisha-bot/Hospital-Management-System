@@ -1,4 +1,6 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import type { Patient as ApiPatient } from '../../models/patient'
+import { patientService } from '../../services/patientService'
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -27,6 +29,7 @@ import {
 
 type PatientRecord = {
   id: string
+  recordId?: number
   title: string
   firstName: string
   middleName: string
@@ -290,6 +293,72 @@ function PatientManagement({
   const [selectedPatientId, setSelectedPatientId] = useState(initialPatients[0].id)
   const [form, setForm] = useState(defaultPatientForm)
   const [formNotice, setFormNotice] = useState('')
+  const [patientHistory, setPatientHistory] = useState<Record<string, string[]>>({})
+
+  function toPatient(patient: ApiPatient): PatientRecord {
+    return {
+      id: patient.patientNumber,
+      recordId: patient.id,
+      title: patient.title ?? '',
+      firstName: patient.firstName,
+      middleName: patient.middleName ?? '',
+      surname: patient.lastName,
+      gender: patient.gender.replaceAll('_', ' '),
+      dateOfBirth: patient.dateOfBirth ?? '',
+      bloodGroup: patient.bloodType ?? '',
+      contact: patient.phone,
+      email: patient.email ?? '',
+      alternateNumber: patient.alternatePhone ?? '',
+      emergencyNumber: patient.emergencyContactPhone ?? '',
+      familyName: patient.emergencyContactName ?? '',
+      nationality: patient.nationality ?? '',
+      state: patient.state ?? '',
+      city: patient.city ?? '',
+      area: patient.area ?? '',
+      address: patient.address ?? '',
+      pinCode: patient.postalCode ?? '',
+      idProof: '',
+      idProofNumber: '',
+      paymentType: '',
+      registrationAmount: 0,
+      discount: 0,
+      referralCategory: '',
+      remarks: '',
+      registeredAt: patient.registeredAt.slice(0, 10),
+      history: [`Registered on ${patient.registeredAt.slice(0, 10)}`],
+    }
+  }
+
+  useEffect(() => {
+    patientService.list({ limit: 100 })
+      .then((rows) => {
+        const mapped = rows.map(toPatient)
+        setPatients(mapped)
+        if (mapped[0]) setSelectedPatientId(mapped[0].id)
+        setFormNotice('')
+      })
+      .catch((error: unknown) => {
+        setFormNotice(error instanceof Error ? error.message : 'Could not load patient records.')
+      })
+  }, [])
+
+  useEffect(() => {
+    const patient = patients.find((item) => item.id === selectedPatientId)
+    if (!patient?.recordId) return
+    patientService.history(patient.recordId)
+      .then((history) => {
+        const entries = [
+          ...history.medicalRecords.map((record) => `Diagnosis: ${String(record.diagnosis ?? 'Clinical note')}`),
+          ...history.prescriptions.map((record) => `Prescription ${String(record.prescriptionNumber ?? '')} · ${String(record.status ?? '')}`),
+          ...history.labOrders.map((record) => `Laboratory order ${String(record.orderNumber ?? '')} · ${String(record.status ?? '')}`),
+          ...history.appointments.map((record) => `Appointment ${String(record.appointmentNumber ?? '')} · ${String(record.status ?? '')}`),
+        ]
+        setPatientHistory((current) => ({ ...current, [patient.id]: entries.length ? entries : patient.history }))
+      })
+      .catch((error: unknown) => {
+        setFormNotice(error instanceof Error ? error.message : 'Could not load patient history.')
+      })
+  }, [patients, selectedPatientId])
 
   const selectedPatient = patients.find((patient) => patient.id === selectedPatientId) ?? patients[0]
   const filteredPatients = useMemo(() => patients.filter((patient) => {
@@ -318,21 +387,46 @@ function PatientManagement({
     }))
   }
 
-  function registerPatient(event: FormEvent<HTMLFormElement>) {
+  async function registerPatient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fullName = `${form.firstName.trim()} ${form.surname.trim()}`
-    const newPatient: PatientRecord = {
-      ...form,
-      id: `UMR-${Date.now().toString().slice(-6)}`,
-      registeredAt: new Date().toISOString().slice(0, 10),
-      history: [`Registered as a new patient on ${new Date().toLocaleDateString()}`],
+    try {
+      const saved = await patientService.create({
+        title: form.title || null,
+        firstName: form.firstName.trim(),
+        middleName: form.middleName || null,
+        lastName: form.surname.trim(),
+        gender: form.gender.toLowerCase().replaceAll(' ', '_') as ApiPatient['gender'],
+        dateOfBirth: form.dateOfBirth || null,
+        bloodType: form.bloodGroup || null,
+        phone: form.contact.trim(),
+        email: form.email || null,
+        alternatePhone: form.alternateNumber || null,
+        emergencyContactName: form.familyName || null,
+        emergencyContactPhone: form.emergencyNumber || null,
+        nationality: form.nationality || null,
+        state: form.state || null,
+        city: form.city || null,
+        area: form.area || null,
+        address: form.address || null,
+        postalCode: form.pinCode || null,
+        idProof: form.idProof || null,
+        idProofNumber: form.idProofNumber || null,
+        paymentType: form.paymentType || null,
+        registrationAmount: form.registrationAmount,
+        discount: form.discount,
+        referralCategory: form.referralCategory || null,
+        remarks: form.remarks || null,
+      })
+      const newPatient = toPatient(saved)
+      setPatients((current) => [newPatient, ...current])
+      setSelectedPatientId(newPatient.id)
+      setActiveSection('Patient Case Sheet')
+      setForm(defaultPatientForm)
+      setFormNotice(`${fullName} registered successfully.`)
+    } catch (error) {
+      setFormNotice(error instanceof Error ? error.message : 'Could not register patient.')
     }
-    setPatients((current) => [newPatient, ...current])
-    setSelectedPatientId(newPatient.id)
-    setActiveSection('Patient Case Sheet')
-    setForm(defaultPatientForm)
-    setFormNotice(`${fullName} registered successfully.`)
-    window.setTimeout(() => setFormNotice(''), 3500)
   }
 
   const pageTitle = activeGlobal === 'Patients' ? activeSection : activeGlobal
@@ -528,7 +622,7 @@ function PatientManagement({
                 <section className="rounded-lg border border-[#e1e5e8] bg-white p-4 shadow-sm">
                   <h3 className="m-0 flex items-center gap-2 text-[12px] font-semibold text-[#39464d]"><ClipboardList size={14} className="text-[#2983aa]" />Medical history</h3>
                   <ol className="mb-0 mt-4 space-y-3 border-l border-[#dce7e4] pl-4">
-                    {selectedPatient.history.map((entry, index) => <li key={`${selectedPatient.id}-${index}`} className="relative text-[10px] text-[#59666d]"><span className="absolute -left-[20px] top-1 size-2 rounded-full border-2 border-white bg-[#31a17b] ring-1 ring-[#31a17b]/30" />{entry}<span className="mt-1 block text-[8px] text-[#9aa4aa]">{index === 0 ? selectedPatient.registeredAt : 'Patient record'}</span></li>)}
+                    {(patientHistory[selectedPatient.id] ?? selectedPatient.history).map((entry, index) => <li key={`${selectedPatient.id}-${index}`} className="relative text-[10px] text-[#59666d]"><span className="absolute -left-[20px] top-1 size-2 rounded-full border-2 border-white bg-[#31a17b] ring-1 ring-[#31a17b]/30" />{entry}<span className="mt-1 block text-[8px] text-[#9aa4aa]">{index === 0 ? selectedPatient.registeredAt : 'Patient record'}</span></li>)}
                   </ol>
                 </section>
                 <section className="rounded-lg border border-[#e1e5e8] bg-white p-4 shadow-sm">

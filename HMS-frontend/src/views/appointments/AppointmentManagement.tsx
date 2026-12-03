@@ -1,4 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { Appointment as ApiAppointment } from '../../models/appointment'
+import { appointmentService } from '../../services/appointmentService'
+import { doctorService } from '../../services/doctorService'
+import { patientService } from '../../services/patientService'
 import {
   ArrowLeft,
   Bell,
@@ -35,6 +39,7 @@ import {
 type AppointmentStatus = 'Upcoming' | 'Cancelled' | 'Completed' | 'Requested'
 type Appointment = {
   id: string
+  recordId?: number
   patient: string
   initials: string
   doctor: string
@@ -164,6 +169,8 @@ function AppointmentManagement({
   onReports: () => void
 }) {
   const [appointments, setAppointments] = useState(initialAppointments)
+  const [patientOptions, setPatientOptions] = useState<Array<{ id: number; name: string }>>([])
+  const [doctorOptions, setDoctorOptions] = useState<Array<{ id: number; name: string; specialty: string }>>([])
   const [activePage, setActivePage] = useState<AppointmentPage>('Appointments')
   const [statusTab, setStatusTab] = useState<'Upcoming' | 'Cancelled' | 'Completed'>('Upcoming')
   const [search, setSearch] = useState('')
@@ -175,6 +182,48 @@ function AppointmentManagement({
   })
   const [availabilitySaved, setAvailabilitySaved] = useState(false)
   const [notice, setNotice] = useState('')
+
+  function toAppointment(row: ApiAppointment): Appointment {
+    const status = row.status === 'requested' ? 'Requested'
+      : row.status === 'cancelled' || row.status === 'no_show' ? 'Cancelled'
+        : row.status === 'completed' ? 'Completed'
+          : 'Upcoming'
+    const patient = `${row.patientFirstName ?? ''} ${row.patientLastName ?? ''}`.trim()
+    return {
+      id: row.appointmentNumber,
+      recordId: row.id,
+      patient,
+      initials: patient.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase(),
+      doctor: `Dr. ${row.doctorFirstName ?? ''} ${row.doctorLastName ?? ''}`.trim(),
+      specialty: row.specialization ?? '',
+      date: row.scheduledAt.slice(0, 10),
+      time: new Date(row.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      visitType: row.visitType,
+      status,
+      color: 'bg-[#d7e8f4]',
+    }
+  }
+
+  useEffect(() => {
+    Promise.all([
+      appointmentService.list({ limit: 100 }),
+      patientService.list({ limit: 100 }),
+      doctorService.list({ limit: 100, availability: 'available' }),
+    ]).then(([appointmentRows, patients, doctors]) => {
+      setAppointments(appointmentRows.map(toAppointment))
+      setPatientOptions(patients.map((patient) => ({
+        id: patient.id,
+        name: `${patient.firstName} ${patient.lastName}`.trim(),
+      })))
+      setDoctorOptions(doctors.map((doctor) => ({
+        id: doctor.id,
+        name: `Dr. ${doctor.firstName} ${doctor.lastName}`.trim(),
+        specialty: doctor.specialization,
+      })))
+    }).catch((error: unknown) => {
+      showNotice(error instanceof Error ? error.message : 'Could not load appointment data.')
+    })
+  }, [])
 
   const matchingAppointments = useMemo(() => appointments.filter((appointment) => {
     const matchesText = `${appointment.id} ${appointment.patient} ${appointment.doctor} ${appointment.specialty}`.toLowerCase().includes(search.toLowerCase())
@@ -197,45 +246,67 @@ function AppointmentManagement({
     window.setTimeout(() => setNotice(''), 3500)
   }
 
-  function bookAppointment(event: FormEvent<HTMLFormElement>) {
+  async function bookAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const patient = String(formData.get('patient'))
-    const appointment: Appointment = {
-      id: `APT${String(Date.now()).slice(-4)}`,
-      patient,
-      initials: patient.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase(),
-      doctor: String(formData.get('doctor')),
-      specialty: String(formData.get('specialty')),
-      date: String(formData.get('date')),
-      time: String(formData.get('time')),
-      visitType: String(formData.get('visitType')),
-      status: 'Upcoming',
-      color: 'bg-[#d7e8f4]',
+    const patientOption = patientOptions.find((option) => option.name.toLowerCase() === patient.trim().toLowerCase())
+    const doctorName = String(formData.get('doctor'))
+    const doctor = doctorOptions.find((option) => option.name === doctorName)
+    if (!patientOption || !doctor) {
+      showNotice('Choose a registered patient and active doctor from the directory.')
+      return
     }
-    setAppointments((current) => [appointment, ...current])
-    setModal(null)
-    setActivePage('Appointments')
-    setStatusTab('Upcoming')
-    showNotice(`Appointment booked for ${patient}.`)
+    try {
+      const saved = await appointmentService.create({
+        patientId: patientOption.id,
+        doctorId: doctor.id,
+        scheduledAt: `${String(formData.get('date'))}T${String(formData.get('time'))}:00`,
+        visitType: String(formData.get('visitType')),
+      })
+      setAppointments((current) => [toAppointment(saved), ...current])
+      setModal(null)
+      setActivePage('Appointments')
+      setStatusTab('Upcoming')
+      showNotice(`Appointment booked for ${patient}.`)
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Could not book appointment.')
+    }
   }
 
-  function rescheduleAppointment(event: FormEvent<HTMLFormElement>, appointmentId: string) {
+  async function rescheduleAppointment(event: FormEvent<HTMLFormElement>, appointment: Appointment) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
-    setAppointments((current) => current.map((appointment) => appointment.id === appointmentId
-      ? { ...appointment, date: String(formData.get('date')), time: String(formData.get('time')), status: 'Upcoming' }
-      : appointment))
-    setModal(null)
-    setStatusTab('Upcoming')
-    showNotice('Appointment rescheduled.')
+    if (!appointment.recordId) return
+    try {
+      const moved = await appointmentService.reschedule(
+        appointment.recordId,
+        `${String(formData.get('date'))}T${String(formData.get('time'))}:00`,
+      )
+      setAppointments((current) => [toAppointment(moved), ...current.filter((item) => item.id !== appointment.id)])
+      setModal(null)
+      setStatusTab('Upcoming')
+      showNotice('Appointment rescheduled.')
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Could not reschedule appointment.')
+    }
   }
 
-  function changeStatus(appointmentId: string, status: AppointmentStatus) {
-    setAppointments((current) => current.map((appointment) => appointment.id === appointmentId ? { ...appointment, status } : appointment))
-    if (status === 'Cancelled') showNotice('Appointment cancelled.')
-    if (status === 'Completed') showNotice('Appointment marked as completed.')
-    if (status === 'Upcoming') showNotice('Appointment request accepted.')
+  async function changeStatus(appointment: Appointment, status: AppointmentStatus) {
+    if (!appointment.recordId) return
+    try {
+      const apiStatus = status === 'Upcoming' ? 'scheduled'
+        : status === 'Cancelled' ? 'cancelled'
+          : status === 'Completed' ? 'completed'
+            : 'requested'
+      await appointmentService.changeStatus(appointment.recordId, apiStatus)
+      setAppointments((current) => current.map((item) => item.id === appointment.id ? { ...item, status } : item))
+      if (status === 'Cancelled') showNotice('Appointment cancelled.')
+      if (status === 'Completed') showNotice('Appointment marked as completed.')
+      if (status === 'Upcoming') showNotice('Appointment request accepted.')
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Could not update appointment.')
+    }
   }
 
   function activateModule(module: string) {
@@ -403,7 +474,7 @@ function AppointmentManagement({
               <button onClick={() => { setDateFilter(''); setSearch(''); setStatusTab('Upcoming') }} className="ml-auto flex shrink-0 items-center gap-1 rounded-md border border-[#e4e9ed] bg-white px-3 py-2 text-[9px] text-[#65727a] hover:bg-[#f7f9fb]"><Filter size={11} />Reset filters</button>
             </div>
             <div className={view === 'Grid' ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' : 'flex flex-col gap-2'}>
-              {matchingAppointments.map((appointment) => <AppointmentCard key={appointment.id} appointment={appointment} onReschedule={() => setModal({ kind: 'Reschedule', appointment })} onCancel={() => changeStatus(appointment.id, 'Cancelled')} onComplete={() => changeStatus(appointment.id, 'Completed')} />)}
+              {matchingAppointments.map((appointment) => <AppointmentCard key={appointment.id} appointment={appointment} onReschedule={() => setModal({ kind: 'Reschedule', appointment })} onCancel={() => changeStatus(appointment, 'Cancelled')} onComplete={() => changeStatus(appointment, 'Completed')} />)}
             </div>
             {matchingAppointments.length === 0 && <div className="rounded-lg border border-dashed border-[#dfe5e9] bg-white px-4 py-12 text-center text-[10px] text-[#879198]">No appointments match these filters.</div>}
           </>
@@ -417,7 +488,7 @@ function AppointmentManagement({
                   <span className={`grid size-9 place-items-center rounded-full text-[9px] font-semibold text-[#46535a] ${appointment.color}`}>{appointment.initials}</span>
                   <div><span className="text-[8px] font-semibold text-[#3478f6]">#{appointment.id}</span><h2 className="mb-0 mt-0.5 text-[11px] font-semibold text-[#354148]">{appointment.patient} · {appointment.visitType}</h2><p className="mb-0 mt-1 text-[9px] text-[#859199]">{formatAppointmentDate(appointment.date)} at {appointment.time}</p></div>
                 </div>
-                <div className="flex gap-2"><button onClick={() => changeStatus(appointment.id, 'Cancelled')} className="rounded-md border border-[#e2e7ea] px-3 py-2 text-[9px] text-[#68757d] hover:bg-[#f5f7f8]">Decline</button><button onClick={() => changeStatus(appointment.id, 'Upcoming')} className="flex items-center gap-1 rounded-md bg-[#3478f6] px-3 py-2 text-[9px] font-semibold text-white hover:bg-[#2865d8]"><Check size={12} />Accept request</button></div>
+                <div className="flex gap-2"><button onClick={() => changeStatus(appointment, 'Cancelled')} className="rounded-md border border-[#e2e7ea] px-3 py-2 text-[9px] text-[#68757d] hover:bg-[#f5f7f8]">Decline</button><button onClick={() => changeStatus(appointment, 'Upcoming')} className="flex items-center gap-1 rounded-md bg-[#3478f6] px-3 py-2 text-[9px] font-semibold text-white hover:bg-[#2865d8]"><Check size={12} />Accept request</button></div>
               </article>
             ))}
             {requestCount === 0 && <div className="rounded-lg border border-dashed border-[#dfe5e9] bg-white px-4 py-12 text-center text-[10px] text-[#879198]">There are no pending appointment requests.</div>}
@@ -435,7 +506,7 @@ function AppointmentManagement({
               <div><h2 className="m-0 text-[13px] font-semibold text-[#344149]">Today&apos;s schedule</h2><p className="mb-0 mt-1 text-[9px] text-[#89949a]">Your next appointments</p></div>
               <button onClick={() => setActivePage('Appointments')} className="text-[9px] font-semibold text-[#3478f6] hover:text-[#1e5cc0]">View all appointments →</button>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{appointments.filter((appointment) => appointment.status === 'Upcoming').slice(0, 3).map((appointment) => <AppointmentCard key={appointment.id} appointment={appointment} onReschedule={() => setModal({ kind: 'Reschedule', appointment })} onCancel={() => changeStatus(appointment.id, 'Cancelled')} onComplete={() => changeStatus(appointment.id, 'Completed')} />)}</div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{appointments.filter((appointment) => appointment.status === 'Upcoming').slice(0, 3).map((appointment) => <AppointmentCard key={appointment.id} appointment={appointment} onReschedule={() => setModal({ kind: 'Reschedule', appointment })} onCancel={() => changeStatus(appointment, 'Cancelled')} onComplete={() => changeStatus(appointment, 'Completed')} />)}</div>
           </>
         )}
 
@@ -563,7 +634,7 @@ function AppointmentManagement({
               <div className="mb-4 flex items-start justify-between"><div><h2 className="m-0 text-base font-bold text-[#303c43]">Book Appointment</h2><p className="mb-0 mt-1 text-[10px] text-[#879198]">Schedule a patient visit with your clinic.</p></div><button type="button" onClick={() => setModal(null)} className="grid size-8 place-items-center rounded-md text-[#758188] hover:bg-[#f2f5f6]" aria-label="Close dialog"><X size={16} /></button></div>
               <div className="grid grid-cols-2 gap-3">
                 <label className="col-span-2 grid gap-1 text-[9px] font-medium text-[#65727a]">Patient name<input required name="patient" className="h-9 rounded-md border border-[#e0e6e9] px-3 text-[10px] outline-none focus:border-[#80aef5]" placeholder="Enter patient name" /></label>
-                <label className="grid gap-1 text-[9px] font-medium text-[#65727a]">Doctor<select name="doctor" className="h-9 rounded-md border border-[#e0e6e9] bg-white px-2 text-[10px] outline-none"><option>Dr Edalin Hendry</option><option>Dr Anita Rao</option><option>Dr Michael Chen</option></select></label>
+                <label className="grid gap-1 text-[9px] font-medium text-[#65727a]">Doctor<select name="doctor" required className="h-9 rounded-md border border-[#e0e6e9] bg-white px-2 text-[10px] outline-none">{doctorOptions.map((doctor) => <option key={doctor.id} value={doctor.name}>{doctor.name} · {doctor.specialty}</option>)}</select></label>
                 <label className="grid gap-1 text-[9px] font-medium text-[#65727a]">Specialty<select name="specialty" className="h-9 rounded-md border border-[#e0e6e9] bg-white px-2 text-[10px] outline-none"><option>Dentist</option><option>Cardiology</option><option>General Practice</option><option>Orthopedics</option></select></label>
                 <label className="grid gap-1 text-[9px] font-medium text-[#65727a]">Date<input required name="date" type="date" min={new Date().toISOString().slice(0, 10)} className="h-9 rounded-md border border-[#e0e6e9] px-2 text-[10px] outline-none focus:border-[#80aef5]" /></label>
                 <label className="grid gap-1 text-[9px] font-medium text-[#65727a]">Time<input required name="time" type="time" className="h-9 rounded-md border border-[#e0e6e9] px-2 text-[10px] outline-none focus:border-[#80aef5]" /></label>
@@ -573,7 +644,7 @@ function AppointmentManagement({
             </form>
           )}
           {modal.kind === 'Reschedule' && (
-            <form onSubmit={(event) => rescheduleAppointment(event, modal.appointment.id)} className="w-full max-w-sm rounded-xl border border-[#e5e9ed] bg-white p-5 shadow-2xl">
+            <form onSubmit={(event) => rescheduleAppointment(event, modal.appointment)} className="w-full max-w-sm rounded-xl border border-[#e5e9ed] bg-white p-5 shadow-2xl">
               <div className="mb-4 flex items-start justify-between"><div><h2 className="m-0 text-sm font-bold text-[#303c43]">Reschedule Appointment</h2><p className="mb-0 mt-1 text-[9px] text-[#879198]">{modal.appointment.patient} · #{modal.appointment.id}</p></div><button type="button" onClick={() => setModal(null)} className="grid size-8 place-items-center rounded-md text-[#758188] hover:bg-[#f2f5f6]" aria-label="Close dialog"><X size={15} /></button></div>
               <div className="grid grid-cols-2 gap-3"><label className="grid gap-1 text-[9px] text-[#65727a]">New date<input required name="date" type="date" min={new Date().toISOString().slice(0, 10)} defaultValue={modal.appointment.date} className="h-9 rounded-md border border-[#e0e6e9] px-2 text-[10px] outline-none focus:border-[#80aef5]" /></label><label className="grid gap-1 text-[9px] text-[#65727a]">New time<input required name="time" type="time" defaultValue={modal.appointment.time} className="h-9 rounded-md border border-[#e0e6e9] px-2 text-[10px] outline-none focus:border-[#80aef5]" /></label></div>
               <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setModal(null)} className="rounded-md border border-[#e0e6e9] px-3 py-2 text-[9px] text-[#68757d] hover:bg-[#f6f8f9]">Cancel</button><button type="submit" className="rounded-md bg-[#3478f6] px-3 py-2 text-[9px] font-semibold text-white hover:bg-[#2865d8]">Save new time</button></div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -18,13 +18,15 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react'
+import { billingService } from '../../services/billingService'
+import type { Payment as ApiPayment } from '../../models/billing'
 
 type Payment = {
   id: string
   claimId: string
   payer: string
   date: string
-  type: 'EFT' | 'Check' | 'Credit Card'
+  type: 'EFT' | 'Check' | 'Credit Card' | 'Cash' | 'Insurance' | 'Other'
   claims: number
   gross: number
   adjustments: number
@@ -195,7 +197,8 @@ function BillingDashboard({
   onMedicalRecords: () => void
   onReports: () => void
 }) {
-  const payments = initialPayments
+  const [payments, setPayments] = useState(initialPayments)
+  const [apiError, setApiError] = useState('')
   const [search, setSearch] = useState('')
   const [startDate, setStartDate] = useState('2026-05-01')
   const [endDate, setEndDate] = useState('2026-05-26')
@@ -207,6 +210,41 @@ function BillingDashboard({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [status, setStatus] = useState('All Statuses')
   const pageSize = 5
+
+  useEffect(() => {
+    billingService.payments({ limit: 100 }).then((rows) => {
+      setPayments(rows.map((payment: ApiPayment) => {
+        const method = payment.method.toLowerCase()
+        const type: Payment['type'] = ['eft', 'bank_transfer'].includes(method)
+          ? 'EFT'
+          : method === 'check'
+            ? 'Check'
+            : ['card', 'credit_card'].includes(method)
+              ? 'Credit Card'
+              : method === 'cash'
+                ? 'Cash'
+                : method === 'insurance'
+                  ? 'Insurance'
+                  : 'Other'
+        const timestamp = payment.paidAt ?? payment.createdAt ?? new Date().toISOString()
+        return {
+          id: payment.paymentNumber,
+          claimId: payment.invoiceNumber ?? payment.claimReference ?? `INV-${payment.invoiceId ?? '—'}`,
+          payer: payment.payer ?? (`${payment.patientFirstName ?? ''} ${payment.patientLastName ?? ''}`.trim() || 'Patient'),
+          date: timestamp.slice(0, 10),
+          type,
+          claims: 1,
+          gross: Number(payment.amount),
+          adjustments: -Number(payment.adjustmentAmount ?? 0),
+          status: ['posted', 'completed'].includes(payment.status.toLowerCase()) ? 'Posted' : 'Pending',
+          remittance: payment.remittanceNumber ?? payment.paymentNumber,
+        }
+      }))
+      setApiError('')
+    }).catch((error: unknown) => {
+      setApiError(error instanceof Error ? error.message : 'Could not load payment records.')
+    })
+  }, [])
 
   const filteredPayments = useMemo(() => payments.filter((payment) => {
     const matchesSearch = `${payment.id} ${payment.claimId} ${payment.payer} ${payment.remittance}`.toLowerCase().includes(search.toLowerCase())
@@ -269,6 +307,7 @@ function BillingDashboard({
       </header>
 
       <main className="mx-auto max-w-[1480px] px-3 pb-8 pt-4 sm:px-5 lg:px-7">
+        {apiError && <p role="alert" className="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-700">{apiError}</p>}
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="mb-1 text-[9px] font-semibold text-[#1b59c4]">Billing Module</div>
@@ -321,7 +360,7 @@ function BillingDashboard({
             {['All Payers', 'Medicaid', 'State Plan', 'Private Insurance', 'Other'].map((option) => <option key={option}>{option}</option>)}
           </select>
           <select aria-label="Filter by payment type" value={paymentType} onChange={(event) => { setPaymentType(event.target.value); setPage(1) }} className="h-8 rounded-md border border-[#e4e8ef] bg-white px-2 text-[9px] text-[#35415a] outline-none">
-            {['All Payment Types', 'EFT', 'Check', 'Credit Card'].map((option) => <option key={option}>{option}</option>)}
+            {['All Payment Types', 'EFT', 'Check', 'Credit Card', 'Cash', 'Insurance', 'Other'].map((option) => <option key={option}>{option}</option>)}
           </select>
           <button onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen} className="flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#e4e8ef] px-3 text-[9px] font-semibold text-[#34415c] hover:bg-[#f7f9fc]"><Filter size={12} />Filters</button>
           <button onClick={resetFilters} className="h-8 px-2 text-[9px] font-semibold text-[#155ce3] hover:underline">Reset</button>

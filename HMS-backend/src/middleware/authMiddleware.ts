@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express'
 import jwt, { type JwtPayload } from 'jsonwebtoken'
 import { HttpError } from '../utils/http'
+import { pool } from '../config/database'
 
 export type UserRole =
   | 'admin'
@@ -49,7 +50,7 @@ export function createAccessToken(user: AuthenticatedUser): string {
   return jwt.sign(
     { sub: String(user.id), email: user.email, role: user.role },
     getJwtSecret(),
-    { expiresIn: process.env.JWT_EXPIRES_IN || '8h' },
+    { expiresIn: '8h' },
   )
 }
 
@@ -66,8 +67,18 @@ export function authenticate(request: Request, _response: Response, next: NextFu
       throw new HttpError(401, 'Invalid access token.')
     }
 
-    request.user = { id, email: claims.email, role: claims.role as UserRole }
-    next()
+    void pool.query<{ id: string; email: string; role: UserRole }>(
+      'SELECT id,email,role FROM users WHERE id=$1 AND is_active=TRUE',
+      [id],
+    ).then((result) => {
+      if (!result.rowCount) throw new HttpError(401, 'Account is inactive or no longer exists.')
+      request.user = {
+        id: Number(result.rows[0].id),
+        email: result.rows[0].email,
+        role: result.rows[0].role,
+      }
+      next()
+    }).catch(next)
   } catch (error) {
     next(error)
   }

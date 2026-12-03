@@ -1,4 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { Appointment as ApiAppointment } from '../../models/appointment'
+import type { Patient as ApiPatient } from '../../models/patient'
+import { appointmentService } from '../../services/appointmentService'
+import { medicalRecordService } from '../../services/medicalRecordService'
+import { patientService } from '../../services/patientService'
+import { pharmacyService } from '../../services/pharmacyService'
 import {
   Activity,
   Bell,
@@ -24,7 +30,9 @@ type DoctorPage = 'Overview' | 'Appointments' | 'Patients' | 'Medical Records' |
 type AppointmentStatus = 'Confirmed' | 'Waiting' | 'Completed'
 type Appointment = {
   id: string
+  recordId?: number
   patientId: string
+  recordPatientId?: number
   patient: string
   visit: string
   time: string
@@ -39,7 +47,7 @@ const initialAppointments: Appointment[] = [
   { id: 'APT-2412', patientId: 'PT-47688', patient: 'Charlotte Diaz', visit: 'Medication review', time: '11:45 AM', status: 'Completed' },
 ]
 
-const patients = [
+const initialPatients = [
   { id: 'PT-48210', name: 'Evelyn Cooper', age: 48, condition: 'Hypertension', lastVisit: 'Today' },
   { id: 'PT-48172', name: 'Liam Anderson', age: 62, condition: 'Arrhythmia', lastVisit: 'Today' },
   { id: 'PT-47905', name: 'Amelia Brooks', age: 35, condition: 'Chest discomfort', lastVisit: 'Nov 28, 2026' },
@@ -47,7 +55,7 @@ const patients = [
   { id: 'PT-47688', name: 'Charlotte Diaz', age: 42, condition: 'High cholesterol', lastVisit: 'Nov 21, 2026' },
 ]
 
-const prescriptions = [
+const initialPrescriptions = [
   { id: 'RX-9105', patient: 'Evelyn Cooper', medicine: 'Amlodipine 5mg', date: 'Today', status: 'Active' },
   { id: 'RX-9102', patient: 'Liam Anderson', medicine: 'Metoprolol 25mg', date: 'Dec 02, 2026', status: 'Active' },
   { id: 'RX-9098', patient: 'Mason Reed', medicine: 'Atorvastatin 20mg', date: 'Nov 26, 2026', status: 'Renewal due' },
@@ -75,6 +83,8 @@ const doctorNavigation = [
 function DoctorDashboard({ onBack }: { onBack: () => void }) {
   const [activePage, setActivePage] = useState<DoctorPage>('Overview')
   const [appointments, setAppointments] = useState(initialAppointments)
+  const [patients, setPatients] = useState(initialPatients)
+  const [prescriptions, setPrescriptions] = useState(initialPrescriptions)
   const [search, setSearch] = useState('')
   const [availability, setAvailability] = useState(true)
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
@@ -82,6 +92,56 @@ function DoctorDashboard({ onBack }: { onBack: () => void }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [apiError, setApiError] = useState('')
+
+  function toAppointment(row: ApiAppointment): Appointment {
+    const status = row.status === 'completed' ? 'Completed'
+      : row.status === 'waiting' || row.status === 'in_progress' ? 'Waiting'
+        : 'Confirmed'
+    return {
+      id: row.appointmentNumber,
+      recordId: row.id,
+      patientId: row.patientNumber ?? String(row.patientId),
+      recordPatientId: row.patientId,
+      patient: `${row.patientFirstName ?? ''} ${row.patientLastName ?? ''}`.trim(),
+      visit: row.visitType,
+      time: new Date(row.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status,
+    }
+  }
+
+  useEffect(() => {
+    Promise.all([
+      appointmentService.list({ limit: 100 }),
+      patientService.list({ limit: 100 }),
+      medicalRecordService.list({ limit: 100 }),
+      pharmacyService.prescriptions({ limit: 100 }),
+    ]).then(([appointmentRows, patientRows, records, prescriptionRows]) => {
+      setAppointments(appointmentRows.map(toAppointment))
+      const diagnosisByPatient = new Map<number, string>()
+      for (const record of records) {
+        if (!diagnosisByPatient.has(record.patientId)) diagnosisByPatient.set(record.patientId, record.diagnosis)
+      }
+      setPatients(patientRows.map((patient: ApiPatient) => ({
+        id: patient.patientNumber,
+        recordId: patient.id,
+        name: `${patient.firstName} ${patient.lastName}`.trim(),
+        age: patient.dateOfBirth ? Math.max(0, new Date().getFullYear() - new Date(patient.dateOfBirth).getFullYear()) : 0,
+        condition: diagnosisByPatient.get(patient.id) ?? 'No diagnosis on file',
+        lastVisit: 'Recent',
+      })))
+      setPrescriptions(prescriptionRows.map((prescription) => ({
+        id: prescription.prescriptionNumber,
+        patient: `${prescription.patientFirstName ?? ''} ${prescription.patientLastName ?? ''}`.trim(),
+        medicine: `${prescription.medicineCount ?? 0} medicines`,
+        date: new Date(prescription.prescribedAt).toLocaleDateString(),
+        status: prescription.status === 'dispensed' ? 'Active' : 'Renewal due',
+      })))
+      setApiError('')
+    }).catch((error: unknown) => {
+      setApiError(error instanceof Error ? error.message : 'Could not load clinical records.')
+    })
+  }, [])
 
   const filteredAppointments = appointments.filter((appointment) =>
     `${appointment.id} ${appointment.patientId} ${appointment.patient} ${appointment.visit}`.toLowerCase().includes(search.toLowerCase()))
@@ -97,8 +157,16 @@ function DoctorDashboard({ onBack }: { onBack: () => void }) {
     Settings: 'Manage your profile and clinical availability.',
   }
 
-  function updateAppointmentStatus(id: string, status: AppointmentStatus) {
-    setAppointments((current) => current.map((appointment) => appointment.id === id ? { ...appointment, status } : appointment))
+  async function updateAppointmentStatus(id: string, status: AppointmentStatus) {
+    const appointment = appointments.find((row) => row.id === id)
+    if (!appointment?.recordId) return
+    try {
+      await appointmentService.changeStatus(appointment.recordId, status === 'Completed' ? 'completed' : status === 'Waiting' ? 'waiting' : 'confirmed')
+      setAppointments((current) => current.map((row) => row.id === id ? { ...row, status } : row))
+      setApiError('')
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not update appointment.')
+    }
   }
 
   function appointmentsTable() {
@@ -169,7 +237,7 @@ function DoctorDashboard({ onBack }: { onBack: () => void }) {
       <main className="min-h-screen pt-16 sm:ml-[210px]">
         <div className="mx-auto max-w-[1500px] px-3 py-5 sm:px-5 lg:px-7">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div><span className="text-[9px] font-semibold uppercase tracking-[1.25px] text-[#8795a7]">Doctor workspace</span><h1 className="mb-0 mt-1 text-[23px] font-bold tracking-tight text-[#233248]">{activePage === 'Overview' ? 'Dashboard Overview' : activePage}</h1><p className="mb-0 mt-1 text-[10px] text-[#8997a8] sm:text-[11px]">{pageDescriptions[activePage]}</p></div>
+            <div><span className="text-[9px] font-semibold uppercase tracking-[1.25px] text-[#8795a7]">Doctor workspace</span><h1 className="mb-0 mt-1 text-[23px] font-bold tracking-tight text-[#233248]">{activePage === 'Overview' ? 'Dashboard Overview' : activePage}</h1><p className="mb-0 mt-1 text-[10px] text-[#8997a8] sm:text-[11px]">{pageDescriptions[activePage]}</p>{apiError && <p role="alert" className="mb-0 mt-2 text-[9px] text-rose-600">{apiError}</p>}</div>
             <span className="flex h-9 items-center gap-2 rounded-lg border border-[#e4eaf1] bg-white px-3 text-[9px] font-medium text-[#68798d]"><CalendarDays size={13} className="text-[#4383f5]" />Friday, Dec 04, 2026</span>
           </div>
 

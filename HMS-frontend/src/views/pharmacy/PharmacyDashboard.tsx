@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -25,15 +25,61 @@ import {
   Download,
 } from 'lucide-react'
 import { Prescriptions } from '../prescriptions/Prescriptions'
+import { pharmacyService } from '../../services/pharmacyService'
+import type { Medicine as ApiMedicine, Prescription as ApiPrescription } from '../../models/pharmacy'
 
 type PharmacyPage = 'Dashboard' | 'Inventory' | 'Purchases' | 'Sales' | 'Suppliers' | 'Reports' | 'Settings' | 'Prescriptions'
 type Medicine = {
+  id?: string
+  recordId?: number
+  sku?: string
   name: string
   category: string
   batch: string
   expiry: string
   stock: number
   reorderAt: number
+}
+
+type PharmacyPrescription = {
+  id: string
+  recordId?: number
+  patient: string
+  medicine: string
+  quantity: string
+  prescriber: string
+  date: string
+  status: string
+  medicineCount?: number
+  medicines?: string[]
+}
+
+function mapMedicine(medicine: ApiMedicine): Medicine {
+  return {
+    id: String(medicine.id),
+    recordId: medicine.id,
+    sku: medicine.sku,
+    name: medicine.name,
+    category: medicine.category,
+    batch: medicine.sku,
+    expiry: medicine.nextExpiry ? new Date(`${medicine.nextExpiry.slice(0, 10)}T00:00:00`).toLocaleDateString() : '—',
+    stock: medicine.stockOnHand,
+    reorderAt: medicine.reorderLevel,
+  }
+}
+
+function mapPrescription(prescription: ApiPrescription): PharmacyPrescription {
+  return {
+    id: prescription.prescriptionNumber,
+    recordId: prescription.id,
+    patient: `${prescription.patientFirstName ?? ''} ${prescription.patientLastName ?? ''}`.trim() || prescription.patientNumber || 'Patient',
+    medicine: `${prescription.medicineCount ?? 0} prescribed`,
+    quantity: `${prescription.medicineCount ?? 0} medicines`,
+    prescriber: `${prescription.doctorFirstName ?? ''} ${prescription.doctorLastName ?? ''}`.trim() || 'Doctor',
+    date: new Date(prescription.prescribedAt).toLocaleDateString(),
+    status: prescription.status.charAt(0).toUpperCase() + prescription.status.slice(1),
+    medicineCount: prescription.medicineCount ?? 0,
+  }
 }
 
 const initialMedicines: Medicine[] = [
@@ -47,7 +93,7 @@ const initialMedicines: Medicine[] = [
   { name: 'Atorvastatin 20mg', category: 'Cardiac', batch: 'AT-0482', expiry: '11 Nov 2027', stock: 28, reorderAt: 12 },
 ]
 
-const prescriptions = [
+const initialPrescriptions: PharmacyPrescription[] = [
   { id: 'RX-10482', patient: 'Ava Johnson', medicine: 'Amoxicillin 250mg', quantity: '21 capsules', prescriber: 'Dr. Morgan', date: 'Today, 10:42 AM', status: 'Ready' },
   { id: 'RX-10481', patient: 'Noah Williams', medicine: 'Metformin 500mg', quantity: '60 tablets', prescriber: 'Dr. Patel', date: 'Today, 10:18 AM', status: 'Pending' },
   { id: 'RX-10480', patient: 'Mia Brown', medicine: 'Ibuprofen 400mg', quantity: '12 tablets', prescriber: 'Dr. Chen', date: 'Today, 9:56 AM', status: 'Dispensed' },
@@ -220,7 +266,7 @@ function MedicineTable({
 function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => void; onBilling: () => void; onReports: () => void }) {
   const [activePage, setActivePage] = useState<PharmacyPage>('Dashboard')
   const [medicines, setMedicines] = useState(initialMedicines)
-  const [prescriptionRows, setPrescriptionRows] = useState(prescriptions)
+  const [prescriptionRows, setPrescriptionRows] = useState(initialPrescriptions)
   const [purchaseRows, setPurchaseRows] = useState(initialPurchases)
   const [query, setQuery] = useState('')
   const [isAddOpen, setIsAddOpen] = useState(false)
@@ -233,25 +279,79 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
     requireApproval: false,
   })
 
+  useEffect(() => {
+    Promise.all([
+      pharmacyService.medicines({ limit: 100 }),
+      pharmacyService.prescriptions({ limit: 100 }),
+      pharmacyService.purchases({ limit: 100 }),
+      pharmacyService.sales({ limit: 100 }),
+    ]).then(([medicineRows, prescriptionResults, purchaseResults, salesResults]) => {
+      setMedicines(medicineRows.map(mapMedicine))
+      setPrescriptionRows(prescriptionResults.map(mapPrescription))
+      setPurchaseRows(purchaseResults.map((order) => ({
+        id: String(order.orderNumber ?? order.id),
+        supplier: String(order.supplierName ?? 'Supplier'),
+        items: Number(order.itemCount ?? 0),
+        amount: `Rs ${Number(order.totalAmount ?? 0).toLocaleString()}`,
+        expected: order.expectedAt ? new Date(String(order.expectedAt)).toLocaleDateString() : '—',
+        status: String(order.status ?? 'pending').replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      })))
+      if (salesResults.length) {
+        setNotice(`${medicineRows.length} medicines and ${prescriptionResults.length} prescriptions loaded from the hospital API.`)
+        window.setTimeout(() => setNotice(''), 3500)
+      }
+    }).catch((error: unknown) => {
+      setNotice(error instanceof Error ? error.message : 'Could not load pharmacy data.')
+    })
+  }, [])
+
   const filteredMedicines = useMemo(
     () => medicines.filter((medicine) => `${medicine.name} ${medicine.category} ${medicine.batch}`.toLowerCase().includes(query.toLowerCase())),
     [medicines, query],
   )
-  function addMedicine(event: FormEvent<HTMLFormElement>) {
+  async function addMedicine(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
-    const newMedicine: Medicine = {
-      name: String(formData.get('name')),
-      category: String(formData.get('category')),
-      batch: `B-${Math.floor(1000 + Math.random() * 9000)}`,
-      expiry: String(formData.get('expiry')),
-      stock: Number(formData.get('stock')),
-      reorderAt: Number(formData.get('reorderAt')),
+    const name = String(formData.get('name')).trim()
+    try {
+      const saved = await pharmacyService.addMedicine({
+        sku: `MED-${Date.now()}`,
+        name,
+        category: String(formData.get('category')).trim(),
+        unit: 'units',
+        reorderLevel: Number(formData.get('reorderAt')),
+      })
+      const stock = Number(formData.get('stock'))
+      if (stock > 0) {
+        await pharmacyService.receiveStock({
+          medicineId: saved.id,
+          batchNumber: `B-${Date.now()}`,
+          quantity: stock,
+          expiresOn: String(formData.get('expiry')),
+        })
+      }
+      const rows = await pharmacyService.medicines({ limit: 100 })
+      setMedicines(rows.map(mapMedicine))
+      setIsAddOpen(false)
+      setNotice(`${name} added to inventory.`)
+      window.setTimeout(() => setNotice(''), 3500)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not add medicine.')
     }
-    setMedicines((current) => [newMedicine, ...current])
-    setIsAddOpen(false)
-    setNotice(`${newMedicine.name} added to inventory.`)
-    window.setTimeout(() => setNotice(''), 3500)
+  }
+
+  async function dispensePrescription(id: string) {
+    const prescription = prescriptionRows.find((row) => row.id === id)
+    if (!prescription?.recordId) return
+    try {
+      await pharmacyService.dispense(prescription.recordId)
+      setPrescriptionRows((current) => current.map((row) => row.id === id ? { ...row, status: 'Dispensed' } : row))
+      setSelectedPrescription('')
+      setNotice(`${id} dispensed and inventory updated.`)
+      window.setTimeout(() => setNotice(''), 3500)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not dispense prescription.')
+    }
   }
 
   function exportInventoryReport() {
@@ -580,9 +680,9 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
                 patientName: prescription.patient,
                 doctorName: prescription.prescriber,
                 prescriptionDate: prescription.date,
-                medicineCount: 1,
+                medicineCount: prescription.medicineCount ?? 1,
                 status: prescription.status,
-                medicines: [`${prescription.medicine} — ${prescription.quantity}`],
+                medicines: prescription.medicines ?? [`${prescription.medicine} — ${prescription.quantity}`],
               }))}
               onView={setSelectedPrescription}
             />
@@ -625,7 +725,7 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
                 <p className="flex justify-between border-b border-[#edf1ee] pb-2"><span className="text-[#81908a]">Medicine</span><strong className="text-[#34473e]">{prescription.medicine}</strong></p>
                 <p className="flex justify-between border-b border-[#edf1ee] pb-2"><span className="text-[#81908a]">Quantity</span><strong className="text-[#34473e]">{prescription.quantity}</strong></p>
                 <p className="flex justify-between"><span className="text-[#81908a]">Prescriber</span><strong className="text-[#34473e]">{prescription.prescriber}</strong></p>
-                {prescription.status === 'Pending' && <button onClick={() => { setPrescriptionRows((current) => current.map((row) => row.id === prescription.id ? { ...row, status: 'Ready' } : row)); setSelectedPrescription(''); setNotice(`${prescription.id} marked ready for dispensing.`); window.setTimeout(() => setNotice(''), 3500) }} className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#168451] px-3 py-2.5 text-[10px] font-semibold text-white hover:bg-[#116e43]"><Check size={14} /> Mark ready</button>}
+                {['Pending', 'Ready'].includes(prescription.status) && <button onClick={() => void dispensePrescription(prescription.id)} className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#168451] px-3 py-2.5 text-[10px] font-semibold text-white hover:bg-[#116e43]"><Check size={14} /> Dispense prescription</button>}
               </div>
             ))}
           </div>

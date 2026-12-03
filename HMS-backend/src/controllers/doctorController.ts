@@ -135,6 +135,15 @@ export const updateDoctor = asyncHandler(async (request: Request, response: Resp
     if (body.availability !== undefined) doctorFields.availability = normalizeAvailability(body.availability)
     if (body.gender !== undefined) doctorFields.gender = normalizeGender(body.gender)
     if (body.departmentId !== undefined) doctorFields.department_id = numericId(body.departmentId, 'departmentId')
+    if (body.department !== undefined || body.departmentName !== undefined) {
+      const departmentName = body.department ?? body.departmentName
+      const department = await client.query(
+        'SELECT id FROM departments WHERE LOWER(name)=LOWER($1) AND is_active=TRUE',
+        [requiredText(departmentName, 'department', 100)],
+      )
+      if (!department.rowCount) throw new HttpError(400, 'The selected department does not exist.')
+      doctorFields.department_id = department.rows[0].id
+    }
 
     const userFields: Record<string, unknown> = {}
     for (const [field, column] of [['firstName', 'first_name'], ['lastName', 'last_name'], ['phone', 'phone'], ['email', 'email']] as const) {
@@ -199,7 +208,7 @@ export const doctorStats = asyncHandler(async (_request: Request, response: Resp
        FROM doctors d JOIN users u ON u.id = d.user_id WHERE u.is_active = TRUE`,
     ),
     pool.query(
-      `SELECT dep.name AS department, COUNT(d.id) AS count FROM departments dep
+      `SELECT dep.name AS department, COUNT(u.id) AS count FROM departments dep
        LEFT JOIN doctors d ON d.department_id = dep.id
        LEFT JOIN users u ON u.id = d.user_id AND u.is_active = TRUE
        WHERE dep.is_active = TRUE GROUP BY dep.id ORDER BY dep.name`,

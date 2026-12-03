@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
+import { nurseService, type Nurse as ApiNurse } from '../../services/nurseService'
 import {
   Activity,
   Bell,
@@ -87,6 +88,7 @@ type NurseAvailability = 'Available' | 'On leave' | 'Off duty'
 type NurseShift = 'Day shift' | 'Evening shift' | 'Night shift'
 type Nurse = {
   id: string
+  recordId?: number
   name: string
   email: string
   phone: string
@@ -210,6 +212,29 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
   const [formOpen, setFormOpen] = useState(false)
   const [formError, setFormError] = useState('')
 
+  function toNurse(row: ApiNurse): Nurse {
+    const shift = row.shiftPeriod === 'night' ? 'Night shift' : row.shiftPeriod === 'evening' ? 'Evening shift' : 'Day shift'
+    const availability = row.availability === 'on_leave' ? 'On leave' : row.availability === 'off_duty' ? 'Off duty' : 'Available'
+    return {
+      id: row.nurseCode,
+      recordId: row.id,
+      name: `${row.firstName} ${row.lastName}`,
+      email: row.email,
+      phone: row.phone ?? '',
+      department: row.departmentName,
+      qualifications: row.qualifications,
+      shift,
+      availability,
+      experience: `${row.experienceYears} years`,
+    }
+  }
+
+  useEffect(() => {
+    nurseService.list({ limit: 100 })
+      .then((rows) => setNurses(rows.map(toNurse)))
+      .catch((error: unknown) => setFormError(error instanceof Error ? error.message : 'Could not load nurse records.'))
+  }, [])
+
   const filteredNurses = nurses.filter((nurse) => {
     const searchableText = `${nurse.name} ${nurse.id} ${nurse.department} ${nurse.qualifications.join(' ')}`
     return searchableText.toLowerCase().includes(search.toLowerCase())
@@ -220,8 +245,20 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
   const nightShiftCount = nurses.filter((nurse) => nurse.shift === 'Night shift').length
   const leaveCount = nurses.filter((nurse) => nurse.availability === 'On leave').length
 
-  function updateNurse(nurseId: string, updates: Partial<Nurse>) {
-    setNurses((current) => current.map((nurse) => nurse.id === nurseId ? { ...nurse, ...updates } : nurse))
+  async function updateNurse(nurseId: string, updates: Partial<Nurse>) {
+    const currentNurse = nurses.find((nurse) => nurse.id === nurseId)
+    if (!currentNurse?.recordId) return
+    try {
+      await nurseService.update(currentNurse.recordId, {
+        department: updates.department ?? currentNurse.department,
+        shiftPeriod: (updates.shift ?? currentNurse.shift).toLowerCase().replace(/ shift$/, ''),
+        availability: (updates.availability ?? currentNurse.availability).toLowerCase().replaceAll(' ', '_'),
+      })
+      setNurses((current) => current.map((nurse) => nurse.id === nurseId ? { ...nurse, ...updates } : nurse))
+      setFormError('')
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Could not update nurse.')
+    }
   }
 
   function openNurseForm(nurse?: Nurse) {
@@ -230,7 +267,7 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
     setFormOpen(true)
   }
 
-  function saveNurse(event: FormEvent<HTMLFormElement>) {
+  async function saveNurse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const qualifications = String(formData.get('qualifications'))
@@ -243,23 +280,51 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
       return
     }
 
-    const nurse: Nurse = {
-      id: editingNurse?.id ?? `NS-${String(Date.now()).slice(-5)}`,
-      name: nurseName,
-      email: String(formData.get('email')).trim(),
-      phone: String(formData.get('phone')).trim(),
-      department: String(formData.get('department')),
-      qualifications,
-      shift: String(formData.get('shift')) as NurseShift,
-      availability: String(formData.get('availability')) as NurseAvailability,
-      experience: String(formData.get('experience')).trim(),
+    const [firstName, ...lastParts] = nurseName.split(/\s+/)
+    const lastName = lastParts.join(' ') || firstName
+    const experience = Number.parseInt(String(formData.get('experience')), 10) || 0
+    const shiftPeriod = String(formData.get('shift')).toLowerCase().replace(/ shift$/, '')
+    const availability = String(formData.get('availability')).toLowerCase().replaceAll(' ', '_')
+    setFormError('')
+    try {
+      if (editingNurse?.recordId) {
+        await nurseService.update(editingNurse.recordId, {
+          firstName,
+          lastName,
+          email: String(formData.get('email')).trim(),
+          phone: String(formData.get('phone')).trim(),
+          department: String(formData.get('department')),
+          qualifications,
+          shiftPeriod,
+          availability,
+          experienceYears: experience,
+        })
+      } else {
+        const password = String(formData.get('password'))
+        if (password.length < 10) {
+          setFormError('Set a password with at least 10 characters.')
+          return
+        }
+        await nurseService.create({
+          firstName,
+          lastName,
+          email: String(formData.get('email')).trim(),
+          phone: String(formData.get('phone')).trim(),
+          department: String(formData.get('department')),
+          qualifications,
+          shiftPeriod,
+          availability,
+          experienceYears: experience,
+          password,
+        })
+      }
+      const rows = await nurseService.list({ limit: 100 })
+      setNurses(rows.map(toNurse))
+      setFormOpen(false)
+      setEditingNurse(null)
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Could not save nurse.')
     }
-
-    setNurses((current) => editingNurse
-      ? current.map((row) => row.id === editingNurse.id ? nurse : row)
-      : [nurse, ...current])
-    setFormOpen(false)
-    setEditingNurse(null)
   }
 
   return (
@@ -302,6 +367,7 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
               <span className="text-[9px] font-semibold uppercase tracking-[1.25px] text-[#8795a7]">Staff workspace</span>
               <h1 className="mb-0 mt-1 text-[23px] font-bold tracking-tight text-[#233248]">Nurse Management</h1>
               <p className="mb-0 mt-1 text-[11px] text-[#8997a8]">Manage your nursing team, department assignments, and shifts.</p>
+              {formError && !formOpen && <p role="alert" className="mb-0 mt-2 text-[9px] text-rose-600">{formError}</p>}
             </div>
             <button onClick={() => openNurseForm()} className="flex h-9 items-center gap-2 rounded-lg bg-[#2868f0] px-3.5 text-[10px] font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-[#1d56d4]">
               <Plus size={14} />Register nurse
@@ -422,7 +488,8 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
               <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Department<select name="department" defaultValue={editingNurse?.department ?? nurseDepartments[0]} className="h-9 rounded-lg border border-[#e2e8ef] bg-white px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]">{nurseDepartments.map((department) => <option key={department}>{department}</option>)}</select></label>
               <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Work shift<select name="shift" defaultValue={editingNurse?.shift ?? 'Day shift'} className="h-9 rounded-lg border border-[#e2e8ef] bg-white px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]">{(['Day shift', 'Evening shift', 'Night shift'] as NurseShift[]).map((shift) => <option key={shift}>{shift}</option>)}</select></label>
               <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Availability<select name="availability" defaultValue={editingNurse?.availability ?? 'Available'} className="h-9 rounded-lg border border-[#e2e8ef] bg-white px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]">{(['Available', 'On leave', 'Off duty'] as NurseAvailability[]).map((status) => <option key={status}>{status}</option>)}</select></label>
-              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Experience<input name="experience" defaultValue={editingNurse?.experience ?? ''} className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="e.g. 5 years" /></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Experience<input name="experience" defaultValue={editingNurse?.experience.replace(' years', '') ?? ''} type="number" min="0" className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="Years" /></label>
+              {!editingNurse && <label className="grid gap-1 text-[9px] font-medium text-[#64758a] sm:col-span-2">Initial password<input name="password" type="password" required minLength={10} autoComplete="new-password" className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="At least 10 characters" /></label>}
             </div>
             {formError && <p role="alert" className="mb-0 mt-3 text-[9px] font-medium text-rose-600">{formError}</p>}
             <div className="mt-5 flex justify-end gap-2">

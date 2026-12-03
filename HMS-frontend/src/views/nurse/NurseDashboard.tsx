@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { doctorService } from '../../services/doctorService'
+import type { Doctor as ApiDoctor } from '../../models/doctor'
 import {
   Activity,
   Bell,
@@ -25,6 +27,7 @@ import {
 type DoctorStatus = 'Available' | 'Unavailable'
 type Doctor = {
   id: string
+  recordId?: number
   name: string
   email: string
   phone: string
@@ -70,6 +73,38 @@ function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: (
   const [profileOpen, setProfileOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [formError, setFormError] = useState('')
+  const [apiError, setApiError] = useState('')
+
+  function toDoctor(row: ApiDoctor): Doctor {
+    return {
+      id: row.doctorCode,
+      recordId: row.id,
+      name: `Dr. ${row.firstName} ${row.lastName}`,
+      email: row.email,
+      phone: row.phone ?? '',
+      gender: row.gender.replaceAll('_', ' '),
+      specialization: row.specialization,
+      department: row.departmentName,
+      qualification: row.qualification,
+      licenseNumber: row.licenseNumber,
+      experience: row.experienceYears,
+      status: row.availability === 'available' ? 'Available' : 'Unavailable',
+    }
+  }
+
+  async function loadDoctors() {
+    try {
+      const rows = await doctorService.list()
+      setDoctors(rows.map(toDoctor))
+      setApiError('')
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not load doctor records.')
+    }
+  }
+
+  useEffect(() => {
+    void loadDoctors()
+  }, [])
 
   const filteredDoctors = doctors.filter((doctor) => {
     const text = `${doctor.id} ${doctor.name} ${doctor.specialization} ${doctor.department} ${doctor.phone}`.toLowerCase()
@@ -89,7 +124,7 @@ function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: (
     setFormOpen(true)
   }
 
-  function saveDoctor(event: FormEvent<HTMLFormElement>) {
+  async function saveDoctor(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const name = String(formData.get('name')).trim()
@@ -101,8 +136,8 @@ function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: (
       setFormError('Enter the doctor’s name and qualification.')
       return
     }
-    if ((!editingDoctor || password) && password.length < 8) {
-      setFormError('Set a password with at least 8 characters.')
+    if ((!editingDoctor || password) && password.length < 10) {
+      setFormError('Set a password with at least 10 characters.')
       return
     }
     if (!Number.isFinite(experience) || experience < 0) {
@@ -110,31 +145,59 @@ function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: (
       return
     }
 
-    const doctor: Doctor = {
-      id: editingDoctor?.id ?? `DR-${String(Date.now()).slice(-5)}`,
-      name,
-      email: String(formData.get('email')).trim(),
-      phone: String(formData.get('phone')).trim(),
-      gender: String(formData.get('gender')),
-      specialization: String(formData.get('specialization')),
-      department: String(formData.get('department')),
-      qualification,
-      licenseNumber: String(formData.get('licenseNumber')).trim(),
-      experience,
-      status: String(formData.get('status')) as DoctorStatus,
+    const [firstName, ...lastParts] = name.replace(/^Dr\.?\s*/i, '').split(/\s+/)
+    const lastName = lastParts.join(' ') || firstName
+    const department = String(formData.get('department'))
+    const availability = String(formData.get('status')) === 'Available' ? 'available' : 'unavailable'
+    setFormError('')
+    try {
+      if (editingDoctor?.recordId) {
+        await doctorService.update(editingDoctor.recordId, {
+          firstName,
+          lastName,
+          email: String(formData.get('email')).trim(),
+          phone: String(formData.get('phone')).trim(),
+          gender: String(formData.get('gender')).toLowerCase().replaceAll(' ', '_'),
+          specialization: String(formData.get('specialization')),
+          department,
+          qualification,
+          licenseNumber: String(formData.get('licenseNumber')).trim(),
+          experienceYears: experience,
+          availability,
+        })
+      } else {
+        await doctorService.create({
+          firstName,
+          lastName,
+          email: String(formData.get('email')).trim(),
+          phone: String(formData.get('phone')).trim(),
+          gender: String(formData.get('gender')).toLowerCase().replaceAll(' ', '_'),
+          specialization: String(formData.get('specialization')),
+          department,
+          qualification,
+          licenseNumber: String(formData.get('licenseNumber')).trim(),
+          experienceYears: experience,
+          availability,
+          password,
+        })
+      }
+      await loadDoctors()
+      setFormOpen(false)
+      setEditingDoctor(null)
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Could not save doctor.')
     }
-
-    setDoctors((current) => editingDoctor
-      ? current.map((row) => row.id === editingDoctor.id ? doctor : row)
-      : [doctor, ...current])
-    setFormOpen(false)
-    setEditingDoctor(null)
   }
 
-  function removeDoctor() {
-    if (!deletingDoctor) return
-    setDoctors((current) => current.filter((doctor) => doctor.id !== deletingDoctor.id))
-    setDeletingDoctor(null)
+  async function removeDoctor() {
+    if (!deletingDoctor?.recordId) return
+    try {
+      await doctorService.deactivate(deletingDoctor.recordId)
+      await loadDoctors()
+      setDeletingDoctor(null)
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not remove doctor.')
+    }
   }
 
   return (
@@ -184,6 +247,7 @@ function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: (
               <span className="text-[9px] font-semibold uppercase tracking-[1.25px] text-[#8795a7]">Clinical staff</span>
               <h1 className="mb-0 mt-1 text-[23px] font-bold tracking-tight text-[#233248]">Doctor Management</h1>
               <p className="mb-0 mt-1 text-[10px] text-[#8997a8] sm:text-[11px]">Manage doctor profiles, credentials, and availability.</p>
+              {apiError && <p role="alert" className="mb-0 mt-2 text-[9px] font-medium text-rose-600">{apiError}</p>}
             </div>
             <button onClick={() => openForm()} className="flex h-9 items-center gap-2 rounded-lg bg-[#2868f0] px-3.5 text-[10px] font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-[#1d56d4]"><Plus size={14} />Add doctor</button>
           </div>
@@ -276,7 +340,7 @@ function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: (
               <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">License number<input required name="licenseNumber" defaultValue={editingDoctor?.licenseNumber ?? ''} className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="Professional license ID" /></label>
               <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Experience years<input required min="0" type="number" name="experience" defaultValue={editingDoctor?.experience ?? 0} className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" /></label>
               <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Availability status<select name="status" defaultValue={editingDoctor?.status ?? 'Available'} className="h-9 rounded-lg border border-[#e2e8ef] bg-white px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]"><option>Available</option><option>Unavailable</option></select></label>
-              <label className="grid gap-1 text-[9px] font-medium text-[#64758a] sm:col-span-2">Password / account setup<input required={!editingDoctor} minLength={8} type="password" name="password" autoComplete="new-password" className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder={editingDoctor ? 'Leave blank to keep current password' : 'At least 8 characters'} /><span className="text-[8px] font-normal text-[#9aa6b4]">Demo form only: passwords are not stored or sent to a server.</span></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a] sm:col-span-2">Password / account setup<input required={!editingDoctor} minLength={10} type="password" name="password" autoComplete="new-password" className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder={editingDoctor ? 'Leave blank to keep current password' : 'At least 10 characters'} /><span className="text-[8px] font-normal text-[#9aa6b4]">Passwords are sent securely and stored only as salted hashes.</span></label>
             </div>
             {formError && <p role="alert" className="mb-0 mt-3 text-[9px] font-medium text-rose-600">{formError}</p>}
             <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setFormOpen(false)} className="rounded-lg border border-[#e2e8ef] px-3.5 py-2 text-[9px] font-medium text-[#68798d] hover:bg-[#f8fafc]">Cancel</button><button type="submit" className="flex items-center gap-1.5 rounded-lg bg-[#2868f0] px-3.5 py-2 text-[9px] font-semibold text-white hover:bg-[#1d56d4]"><Plus size={12} />{editingDoctor ? 'Save changes' : 'Add doctor'}</button></div>

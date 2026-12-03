@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import type { Request, Response } from 'express'
+import type { PoolClient } from 'pg'
 import { pool } from '../config/database'
 import { listNurses } from '../models/nurseModel'
 import { asyncHandler, bodyObject, camelize, numericId, optionalText, pagination, requiredText, sendData } from '../utils/http'
@@ -25,7 +26,7 @@ function normalizeAvailability(value: unknown): string {
   return availability
 }
 
-async function selectedDepartment(client: Awaited<ReturnType<typeof pool.connect>>, body: Record<string, unknown>, fallback?: number) {
+async function selectedDepartment(client: PoolClient, body: Record<string, unknown>, fallback?: number) {
   if (body.departmentId === undefined && body.department === undefined && fallback) return fallback
   const query = body.departmentId !== undefined
     ? await client.query('SELECT id FROM departments WHERE id = $1 AND is_active = TRUE', [numericId(body.departmentId, 'departmentId')])
