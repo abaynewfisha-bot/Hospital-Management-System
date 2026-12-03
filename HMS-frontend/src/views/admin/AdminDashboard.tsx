@@ -28,6 +28,7 @@ import {
   Users,
 } from 'lucide-react'
 import PharmacyDashboard from '../pharmacy/PharmacyDashboard'
+import LaboratoryDashboard from '../laboratory/LaboratoryDashboard'
 
 const admissions = [21, 29, 69, 61, 38, 64, 46, 25, 65, 67, 63, 53, 39, 21, 63, 41, 37, 20, 52, 61, 63, 43, 29, 58, 21, 50, 42, 44, 22, 56, 50]
 const appointmentTypes = [
@@ -47,6 +48,7 @@ const sidebarItems = [
   { label: 'System Settings', icon: Settings, color: 'text-violet-400' },
   { label: 'Appointments', icon: CalendarDays, color: 'text-orange-400' },
   { label: 'Billing', icon: FileText, color: 'text-cyan-300' },
+  { label: 'Laboratory', icon: FlaskConical, color: 'text-teal-300' },
   { label: 'Pharmacy', icon: Pill, color: 'text-indigo-300' },
   { label: 'Records', icon: ClipboardPlus, color: 'text-sky-400' },
 ]
@@ -164,6 +166,14 @@ function AdminDashboard() {
   if (activeTopLink === 'Pharmacy') {
     return <PharmacyDashboard onBack={() => setActiveTopLink('Patients')} />
   }
+  if (activeTopLink === 'Lab') {
+    return (
+      <LaboratoryDashboard
+        onBack={() => setActiveTopLink('Patients')}
+        onPharmacy={() => setActiveTopLink('Pharmacy')}
+      />
+    )
+  }
 
   const dateLabel = new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -265,6 +275,7 @@ function AdminDashboard() {
               onClick={() => {
                 setActiveSection(label)
                 if (label === 'Pharmacy') setActiveTopLink('Pharmacy')
+                if (label === 'Laboratory') setActiveTopLink('Lab')
               }}
             >
               <Icon size={18} strokeWidth={2.3} className={`shrink-0 ${activeSection === label ? 'text-white' : color}`} />
