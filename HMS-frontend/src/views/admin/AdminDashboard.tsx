@@ -4,8 +4,9 @@ import {
   Bell,
   Bed,
   Building2,
-  CalendarDays,
   CalendarCheck,
+  CalendarDays,
+  ChartNoAxesCombined,
   ChevronDown,
   ChevronsRight,
   ClipboardPlus,
@@ -21,53 +22,51 @@ import {
   Search,
   Settings,
   ShieldPlus,
-  Users,
-  ChartNoAxesCombined,
   UserRound,
   UserRoundCheck,
   UserRoundPlus,
+  Users,
 } from 'lucide-react'
+import PharmacyDashboard from '../pharmacy/PharmacyDashboard'
 
 const admissions = [21, 29, 69, 61, 38, 64, 46, 25, 65, 67, 63, 53, 39, 21, 63, 41, 37, 20, 52, 61, 63, 43, 29, 58, 21, 50, 42, 44, 22, 56, 50]
 const appointmentTypes = [
-  { label: 'General', value: 65, color: '#6555ee' },
-  { label: 'Cardiology', value: 59, color: '#12bd89' },
-  { label: 'Pediatrics', value: 80, color: '#4388fa' },
-  { label: 'Orthopedics', value: 81, color: '#ffa20c' },
-  { label: 'Dermatology', value: 56, color: '#f34850' },
+  { label: 'General', value: 65, color: 'bg-[#6555ee]', height: 'h-[65%]' },
+  { label: 'Cardiology', value: 59, color: 'bg-[#12bd89]', height: 'h-[59%]' },
+  { label: 'Pediatrics', value: 80, color: 'bg-[#4388fa]', height: 'h-[80%]' },
+  { label: 'Orthopedics', value: 81, color: 'bg-[#ffa20c]', height: 'h-[81%]' },
+  { label: 'Dermatology', value: 56, color: 'bg-[#f34850]', height: 'h-[56%]' },
 ]
 
 const sidebarItems = [
-  { label: 'Overview', icon: Home, color: 'blue' },
-  { label: 'Users', icon: Users, color: 'green' },
-  { label: 'Staff', icon: UserRoundPlus, color: 'red' },
-  { label: 'Departments', icon: Building2, color: 'teal' },
-  { label: 'Reports', icon: ChartNoAxesCombined, color: 'yellow' },
-  { label: 'System Settings', icon: Settings, color: 'purple' },
-  { label: 'Appointments', icon: CalendarDays, color: 'orange' },
-  { label: 'Billing', icon: FileText, color: 'mint' },
-  { label: 'Pharmacy', icon: Pill, color: 'indigo' },
-  { label: 'Records', icon: ClipboardPlus, color: 'sky' },
+  { label: 'Overview', icon: Home, color: 'text-white' },
+  { label: 'Users', icon: Users, color: 'text-emerald-400' },
+  { label: 'Staff', icon: UserRoundPlus, color: 'text-rose-400' },
+  { label: 'Departments', icon: Building2, color: 'text-teal-400' },
+  { label: 'Reports', icon: ChartNoAxesCombined, color: 'text-amber-300' },
+  { label: 'System Settings', icon: Settings, color: 'text-violet-400' },
+  { label: 'Appointments', icon: CalendarDays, color: 'text-orange-400' },
+  { label: 'Billing', icon: FileText, color: 'text-cyan-300' },
+  { label: 'Pharmacy', icon: Pill, color: 'text-indigo-300' },
+  { label: 'Records', icon: ClipboardPlus, color: 'text-sky-400' },
 ]
 
 const adminModules = [
-  { label: 'Users', description: 'Manage accounts and access roles', icon: Users, color: 'module-purple' },
-  { label: 'Staff', description: 'Staff directory and availability', icon: UserRoundCheck, color: 'module-green' },
-  { label: 'Departments', description: 'Clinical units and services', icon: Building2, color: 'module-blue' },
-  { label: 'Reports', description: 'Operational and financial insights', icon: ChartNoAxesCombined, color: 'module-orange' },
-  { label: 'System settings', description: 'Configure your hospital workspace', icon: Settings, color: 'module-red' },
+  { label: 'Users', description: 'Manage accounts and access roles', icon: Users, color: 'text-violet-300 bg-violet-500/15' },
+  { label: 'Staff', description: 'Staff directory and availability', icon: UserRoundCheck, color: 'text-emerald-300 bg-emerald-500/15' },
+  { label: 'Departments', description: 'Clinical units and services', icon: Building2, color: 'text-blue-300 bg-blue-500/15' },
+  { label: 'Reports', description: 'Operational and financial insights', icon: ChartNoAxesCombined, color: 'text-orange-300 bg-orange-500/15' },
+  { label: 'System settings', description: 'Configure your hospital workspace', icon: Settings, color: 'text-rose-300 bg-rose-500/15' },
 ]
 
 function makeLinePath(values: number[]) {
   const width = 620
   const height = 250
-  return values
-    .map((value, index) => {
-      const x = (index / (values.length - 1)) * width
-      const y = height - ((value - 20) / 50) * height
-      return `${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`
-    })
-    .join(' ')
+  return values.map((value, index) => {
+    const x = (index / (values.length - 1)) * width
+    const y = height - ((value - 20) / 50) * height
+    return `${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`
+  }).join(' ')
 }
 
 function AdmissionsChart() {
@@ -75,21 +74,21 @@ function AdmissionsChart() {
   const area = `${line} L 620 250 L 0 250 Z`
 
   return (
-    <section className="chart-card admissions-card" aria-labelledby="admissions-title">
-      <div className="chart-heading">
+    <section className="min-w-0 rounded-2xl border border-[#283244] bg-gradient-to-br from-[#1c2635] to-[#1b2432] p-4 shadow-xl shadow-black/10 sm:p-5" aria-labelledby="admissions-title">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 id="admissions-title">Patient Admissions</h2>
-          <span className="chart-period">Last 30 days</span>
+          <h2 id="admissions-title" className="text-sm font-semibold text-slate-200">Patient Admissions</h2>
+          <span className="mt-1 block text-[10px] text-slate-500">Last 30 days</span>
         </div>
-        <button className="icon-button chart-menu" aria-label="Admissions chart options">
+        <button className="grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white" aria-label="Admissions chart options">
           <MoreHorizontal size={19} />
         </button>
       </div>
-      <div className="chart-wrap">
-        <div className="y-labels" aria-hidden="true">
+      <div className="mt-3 flex h-[235px] sm:h-[260px]">
+        <div className="flex w-7 shrink-0 flex-col justify-between pb-7 pt-2 text-right text-[9px] text-slate-500" aria-hidden="true">
           {[70, 60, 50, 40, 30, 20].map((label) => <span key={label}>{label}</span>)}
         </div>
-        <svg className="line-chart" viewBox="0 0 620 286" role="img" aria-label="Patient admissions fluctuated between 20 and 70 each day over the last 30 days">
+        <svg className="h-full w-[calc(100%-28px)] overflow-visible" viewBox="0 0 620 286" role="img" aria-label="Patient admissions fluctuated between 20 and 70 each day over the last 30 days">
           <defs>
             <linearGradient id="admissions-fill" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0%" stopColor="#705fff" stopOpacity=".22" />
@@ -97,18 +96,18 @@ function AdmissionsChart() {
             </linearGradient>
           </defs>
           {[0, 50, 100, 150, 200, 250].map((y) => (
-            <line key={y} x1="0" x2="620" y1={y} y2={y} className="chart-gridline" />
+            <line key={y} x1="0" x2="620" y1={y} y2={y} stroke="white" strokeOpacity=".12" strokeWidth="1" />
           ))}
           <path d={area} fill="url(#admissions-fill)" transform="translate(0 18)" />
-          <path d={line} className="admissions-line" transform="translate(0 18)" />
+          <path d={line} fill="none" stroke="#7466ff" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" transform="translate(0 18)" />
           {admissions.map((value, index) => {
             const x = (index / (admissions.length - 1)) * 620
             const y = 250 - ((value - 20) / 50) * 250 + 18
             return index % 5 === 0 || index === admissions.length - 1
-              ? <circle key={index} cx={x} cy={y} r="3" className="chart-point" />
+              ? <circle key={index} cx={x} cy={y} r="3" fill="#988eff" stroke="#252542" strokeWidth="2" />
               : null
           })}
-          <g className="x-labels" aria-hidden="true">
+          <g fill="#818da0" fontSize="10" textAnchor="middle" aria-hidden="true">
             {[1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29].map((day, index) => (
               <text key={day} x={(index / 14) * 620} y="282">{day}</text>
             ))}
@@ -121,28 +120,30 @@ function AdmissionsChart() {
 
 function AppointmentChart() {
   return (
-    <section className="chart-card appointment-card" aria-labelledby="appointments-title">
-      <div className="chart-heading">
+    <section className="min-w-0 rounded-2xl border border-[#283244] bg-gradient-to-br from-[#1c2635] to-[#1b2432] p-4 shadow-xl shadow-black/10 sm:p-5" aria-labelledby="appointments-title">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 id="appointments-title">Appointment Types</h2>
-          <span className="chart-period">By department this month</span>
+          <h2 id="appointments-title" className="text-sm font-semibold text-slate-200">Appointment Types</h2>
+          <span className="mt-1 block text-[10px] text-slate-500">By department this month</span>
         </div>
-        <button className="icon-button chart-menu" aria-label="Appointment chart options">
+        <button className="grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white" aria-label="Appointment chart options">
           <MoreHorizontal size={19} />
         </button>
       </div>
-      <div className="bar-chart" role="img" aria-label="Appointments by department: General 65, Cardiology 59, Pediatrics 80, Orthopedics 81, Dermatology 56">
-        <div className="bar-y-labels" aria-hidden="true">
+      <div className="mt-3 flex h-[235px] sm:h-[260px]" role="img" aria-label="Appointments by department: General 65, Cardiology 59, Pediatrics 80, Orthopedics 81, Dermatology 56">
+        <div className="flex w-7 shrink-0 flex-col justify-between pb-8 pt-1 text-right text-[9px] text-slate-500" aria-hidden="true">
           {[90, 80, 70, 60, 50, 40, 30, 20, 10, 0].map((label) => <span key={label}>{label}</span>)}
         </div>
-        <div className="bar-plot">
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((line) => <i key={line} style={{ bottom: `${line * 10}%` }} />)}
-          <div className="bar-columns">
-            {appointmentTypes.map((item) => (
-              <div className="bar-column" key={item.label}>
-                <span className="bar-value">{item.value}</span>
-                <div className="bar" style={{ height: `${item.value}%`, backgroundColor: item.color }} />
-                <span className="bar-label">{item.label}</span>
+        <div className="relative mb-8 mt-1 flex min-w-0 flex-1 items-end justify-around">
+          {['bottom-0', 'bottom-[10%]', 'bottom-[20%]', 'bottom-[30%]', 'bottom-[40%]', 'bottom-[50%]', 'bottom-[60%]', 'bottom-[70%]', 'bottom-[80%]', 'bottom-[90%]'].map((position) => (
+            <span key={position} className={`absolute right-0 left-0 border-t border-white/10 ${position}`} />
+          ))}
+          <div className="absolute inset-0 flex items-end justify-around">
+            {appointmentTypes.map(({ label, value, color, height }) => (
+              <div className="group relative flex h-full w-[17%] flex-col items-center justify-end" key={label}>
+                <span className="mb-1 text-[9px] text-slate-300 opacity-0 transition group-hover:opacity-100">{value}</span>
+                <div className={`w-full max-w-[74px] rounded-t-sm shadow-lg shadow-black/15 transition group-hover:brightness-110 ${height} ${color}`} />
+                <span className="absolute -bottom-7 whitespace-nowrap text-center text-[8px] text-slate-500 sm:text-[9px]">{label}</span>
               </div>
             ))}
           </div>
@@ -155,10 +156,14 @@ function AppointmentChart() {
 function AdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [activeSection, setActiveSection] = useState('Overview')
-  const [activeModule, setActiveModule] = useState('')
   const [activeTopLink, setActiveTopLink] = useState('Patients')
+  const [activeModule, setActiveModule] = useState('')
   const [search, setSearch] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+
+  if (activeTopLink === 'Pharmacy') {
+    return <PharmacyDashboard onBack={() => setActiveTopLink('Patients')} />
+  }
 
   const dateLabel = new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -166,23 +171,32 @@ function AdminDashboard() {
     year: 'numeric',
   }).format(new Date())
 
+  const statCards = [
+    { label: 'Total Patients', value: '2,548', trend: '↑ 12.5%', note: 'Last 30 days', icon: UserRound, color: 'text-indigo-300', trendColor: 'text-emerald-400', iconBg: 'bg-indigo-700/70' },
+    { label: "Today's Appointments", value: '84', trend: '↓ 3.2%', note: 'From yesterday', icon: CalendarCheck, color: 'text-purple-300', trendColor: 'text-rose-400', iconBg: 'bg-purple-800/80' },
+    { label: 'Available Staff', value: '62', trend: '↑ 8.7%', note: 'This week', icon: UserRoundCheck, color: 'text-emerald-400', trendColor: 'text-emerald-400', iconBg: 'bg-emerald-800/80' },
+    { label: 'Bed Occupancy', value: '82%', trend: '↑ 5.1%', note: 'Capacity', icon: Bed, color: 'text-rose-400', trendColor: 'text-rose-400', iconBg: 'bg-red-900/90' },
+  ]
+
   return (
-    <div className={`dashboard-shell${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="AstroCare home">
-          <span className="brand-symbol"><ShieldPlus size={19} strokeWidth={2.8} /></span>
+    <div className="min-h-screen min-w-[360px] bg-[#070b14] font-sans text-slate-200">
+      <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-[#202737] bg-[#080c15]/95 px-3 backdrop-blur-xl sm:gap-4 sm:px-5 lg:px-[30px]">
+        <a className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-violet-400 no-underline sm:w-36 sm:text-xl" href="#" aria-label="AstroCare home">
+          <span className="grid size-6 place-items-center rounded-full bg-gradient-to-br from-violet-400 to-indigo-700 text-white shadow-lg shadow-violet-500/20">
+            <ShieldPlus size={17} strokeWidth={2.8} />
+          </span>
           <span>AstroCare</span>
         </a>
-        <nav className="top-nav" aria-label="Main navigation">
+        <nav className="hidden h-10 items-center rounded-xl border border-[#222b3a] bg-[#141a27] p-1 md:flex" aria-label="Main navigation">
           {[
-            { label: 'Patients', icon: Users, color: 'nav-purple' },
-            { label: 'Appointments', icon: CalendarCheck, color: 'nav-green' },
-            { label: 'Lab', icon: FlaskConical, color: 'nav-blue' },
-            { label: 'Pharmacy', icon: Pill, color: 'nav-violet' },
-            { label: 'Admin', icon: Settings, color: 'nav-red' },
+            { label: 'Patients', icon: Users, color: 'text-violet-400' },
+            { label: 'Appointments', icon: CalendarCheck, color: 'text-emerald-400' },
+            { label: 'Lab', icon: FlaskConical, color: 'text-blue-400' },
+            { label: 'Pharmacy', icon: Pill, color: 'text-purple-400' },
+            { label: 'Admin', icon: Settings, color: 'text-rose-400' },
           ].map(({ label, icon: Icon, color }) => (
             <button
-              className={`top-nav-item ${activeTopLink === label ? 'top-nav-active' : ''}`}
+              className={`flex h-[30px] items-center justify-center gap-2 rounded-lg px-2 text-[11px] font-medium transition sm:px-3 ${activeTopLink === label ? 'bg-[#202838] text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
               key={label}
               onClick={() => setActiveTopLink(label)}
             >
@@ -191,187 +205,194 @@ function AdminDashboard() {
             </button>
           ))}
         </nav>
-        <label className="search-box">
+        <label className="ml-auto flex h-9 min-w-0 max-w-[250px] flex-1 items-center gap-2 rounded-full border border-[#222b3a] bg-[#151c2a] px-3 text-slate-400 transition focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/20 sm:ml-auto sm:flex-none sm:w-[min(250px,22vw)] sm:px-4">
           <span className="sr-only">Search patients and reports</span>
           <input
             type="search"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[10px] text-slate-100 outline-none placeholder:text-slate-500 sm:text-xs"
             placeholder="Search patients, reports..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <Search size={18} />
+          <Search size={17} />
         </label>
-        <div className="top-actions">
-          <div className="notification-wrap">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          <div className="relative">
             <button
-              className={`icon-button top-action-button${notificationsOpen ? ' action-selected' : ''}`}
+              className={`relative grid size-8 place-items-center rounded-lg text-slate-300 transition hover:bg-white/5 ${notificationsOpen ? 'bg-white/5 text-white' : ''}`}
               aria-label="Notifications"
               aria-expanded={notificationsOpen}
               onClick={() => setNotificationsOpen(!notificationsOpen)}
             >
-              <Bell size={18} />
-              <span className="notification-dot" />
+              <Bell size={17} />
+              <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full border border-[#080c15] bg-rose-400" />
             </button>
             {notificationsOpen && (
-              <div className="notification-popover">
-                <strong>Notifications</strong>
-                <p>All caught up. New updates will appear here.</p>
+              <div className="absolute right-0 top-11 w-60 rounded-xl border border-[#2b3547] bg-[#171f2d] p-4 shadow-2xl shadow-black/40">
+                <strong className="text-sm">Notifications</strong>
+                <p className="mb-0 mt-2 text-xs leading-relaxed text-slate-400">All caught up. New updates will appear here.</p>
               </div>
             )}
           </div>
-          <button className="icon-button top-action-button theme-button" aria-label="Dark theme enabled">
+          <button className="hidden size-8 place-items-center rounded-lg text-amber-300 transition hover:bg-white/5 sm:grid" aria-label="Dark theme enabled">
             <Moon size={18} fill="currentColor" />
           </button>
-          <button className="profile-button" aria-label="Admin account">
-            <span className="avatar"><HeartPulse size={19} /></span>
-            <span className="profile-name">admin</span>
-            <ChevronDown size={14} />
+          <button className="flex items-center gap-2 text-xs font-medium text-slate-200" aria-label="Admin account">
+            <span className="grid size-8 place-items-center rounded-full border border-rose-300/30 bg-gradient-to-br from-rose-950 to-slate-900 text-rose-400 shadow-[0_0_0_2px_#121a24]">
+              <HeartPulse size={18} />
+            </span>
+            <span className="hidden sm:inline">admin</span>
+            <ChevronDown size={14} className="hidden text-slate-400 sm:block" />
           </button>
         </div>
       </header>
 
-      <aside className="sidebar">
+      <aside className={`fixed bottom-0 left-0 top-16 z-20 flex flex-col items-center border-r border-[#202737] bg-[#0b101a] px-2 py-3 transition-all duration-200 ${sidebarOpen ? 'w-[72px]' : 'w-[56px]'}`}>
         <button
-          className="sidebar-toggle"
+          className="mb-3 grid h-9 w-full place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white"
           onClick={() => setSidebarOpen(!sidebarOpen)}
           aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
         >
           {sidebarOpen ? <ChevronsRight size={20} /> : <Menu size={19} />}
         </button>
-        <nav className="side-nav" aria-label="Dashboard sections">
+        <nav className="flex w-full flex-col gap-1.5" aria-label="Dashboard sections">
           {sidebarItems.map(({ label, icon: Icon, color }) => (
             <button
               key={label}
-              className={`side-nav-item ${color}${activeSection === label ? ' side-nav-active' : ''}`}
+              className={`group flex h-10 w-full items-center gap-3 overflow-hidden rounded-lg px-3 transition ${activeSection === label ? 'bg-[#293d9e] text-white shadow-lg shadow-blue-950/30' : 'text-slate-500 hover:bg-[#171f2d] hover:text-white'} ${sidebarOpen ? '' : 'justify-center px-0'}`}
               title={label}
               aria-label={label}
-              onClick={() => setActiveSection(label)}
+              onClick={() => {
+                setActiveSection(label)
+                if (label === 'Pharmacy') setActiveTopLink('Pharmacy')
+              }}
             >
-              <Icon size={18} strokeWidth={2.4} />
-              <span>{label}</span>
+              <Icon size={18} strokeWidth={2.3} className={`shrink-0 ${activeSection === label ? 'text-white' : color}`} />
+              {sidebarOpen && <span className="truncate text-xs text-slate-300">{label}</span>}
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <button className="side-nav-item building-item" title="Facilities" aria-label="Facilities">
-            <Home size={18} />
-            <span>Facilities</span>
-            <span className="side-badge">3 <small>Low</small></span>
+        <div className="mt-auto flex w-full flex-col gap-1.5 border-t border-[#212938] pt-3">
+          <button className={`flex h-10 w-full items-center gap-3 overflow-hidden rounded-lg px-3 text-violet-300 transition hover:bg-[#171f2d] ${sidebarOpen ? '' : 'justify-center px-0'}`} title="Facilities" aria-label="Facilities">
+            <Home size={18} className="shrink-0" />
+            {sidebarOpen && <><span className="truncate text-xs text-slate-300">Facilities</span><span className="ml-auto rounded-full bg-indigo-950 px-2 py-1 text-[9px] text-indigo-200">3 Low</span></>}
           </button>
-          <button className="side-nav-item analytics-item" title="Analytics" aria-label="Analytics">
-            <Activity size={18} />
-            <span>Analytics</span>
-            <span className="new-badge">New</span>
+          <button className={`flex h-10 w-full items-center gap-3 overflow-hidden rounded-lg px-3 text-emerald-400 transition hover:bg-[#171f2d] ${sidebarOpen ? '' : 'justify-center px-0'}`} title="Analytics" aria-label="Analytics">
+            <Activity size={18} className="shrink-0" />
+            {sidebarOpen && <><span className="truncate text-xs text-slate-300">Analytics</span><span className="ml-auto rounded-full bg-emerald-950 px-2 py-1 text-[9px] text-emerald-300">New</span></>}
           </button>
         </div>
       </aside>
 
-      <main className="main-content">
-        <div className="page-heading">
-          <div>
-            <div className="eyebrow"><span className="status-pulse" /> HOSPITAL MANAGEMENT</div>
-            <h1>Hospital Admin Dashboard</h1>
-            <p>Welcome back, <strong>Dr. Administrator.</strong> Here&apos;s your hospital overview.</p>
-          </div>
-          <div className="heading-meta">
-            <span className="date-pill"><CalendarDays size={15} />{dateLabel}</span>
-            <span className="updated-label"><span className="updated-dot" />Updated just now</span>
-          </div>
-        </div>
-
-        <section className="stats-grid" aria-label="Hospital statistics">
-          <article className="stat-card stat-patients">
-            <div className="stat-copy">
-              <span className="stat-label">Total Patients</span>
-              <strong className="stat-value">2,548</strong>
-              <span className="stat-trend trend-up">↑ 12.5% <span>Last 30 days</span></span>
-            </div>
-            <span className="stat-icon"><UserRound size={23} /><UserRoundPlus size={15} /></span>
-            <div className="stat-sparkline"><svg viewBox="0 0 100 25" aria-hidden="true"><path d="M0 21 C15 18 14 13 27 16 S43 10 54 13 S68 3 79 9 S90 5 100 2" /></svg></div>
-          </article>
-          <article className="stat-card stat-appointments">
-            <div className="stat-copy">
-              <span className="stat-label">Today&apos;s Appointments</span>
-              <strong className="stat-value">84</strong>
-              <span className="stat-trend trend-down">↓ 3.2% <span>From yesterday</span></span>
-            </div>
-            <span className="stat-icon"><CalendarCheck size={23} /></span>
-            <div className="stat-sparkline"><svg viewBox="0 0 100 25" aria-hidden="true"><path d="M0 4 C15 6 19 10 30 7 S45 14 54 12 S68 20 78 14 S91 19 100 22" /></svg></div>
-          </article>
-          <article className="stat-card stat-staff">
-            <div className="stat-copy">
-              <span className="stat-label">Available Staff</span>
-              <strong className="stat-value">62</strong>
-              <span className="stat-trend trend-up">↑ 8.7% <span>This week</span></span>
-            </div>
-            <span className="stat-icon"><UserRoundCheck size={23} /></span>
-            <div className="stat-sparkline"><svg viewBox="0 0 100 25" aria-hidden="true"><path d="M0 20 C10 18 16 22 24 14 S42 17 51 9 S69 12 78 7 S88 8 100 2" /></svg></div>
-          </article>
-          <article className="stat-card stat-occupancy">
-            <div className="stat-copy">
-              <span className="stat-label">Bed Occupancy</span>
-              <strong className="stat-value">82%</strong>
-              <span className="stat-trend trend-alert">↑ 5.1% <span>Capacity</span></span>
-            </div>
-            <span className="stat-icon"><Bed size={24} /></span>
-            <div className="occupancy-track"><span /></div>
-          </article>
-          <article className="stat-card stat-revenue">
-            <div className="revenue-top">
-              <span className="stat-label">Monthly Revenue</span>
-              <span className="stat-icon"><DollarSign size={23} /></span>
-            </div>
-            <div className="revenue-total"><strong>$983.2K</strong><span>↗ 8.1%</span></div>
-            <span className="revenue-note">$86.4K more than last month</span>
-            <div className="revenue-progress"><span /></div>
-          </article>
-        </section>
-
-        <section className="admin-modules" aria-labelledby="admin-modules-title">
-          <div className="modules-heading">
+      <main className={`min-h-screen pb-5 pt-20 transition-[margin] duration-200 ${sidebarOpen ? 'ml-[72px]' : 'ml-[56px]'}`}>
+        <div className="px-3 sm:px-5 lg:px-7">
+          <div className="mb-5 flex flex-col justify-between gap-4 lg:min-h-[74px] lg:flex-row lg:items-end">
             <div>
-              <span className="section-kicker">WORKSPACE</span>
-              <h2 id="admin-modules-title">Administration</h2>
+              <div className="mb-2 flex items-center gap-2 text-[9px] font-bold tracking-[1.35px] text-slate-500">
+                <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#22d89988]" />
+                HOSPITAL MANAGEMENT
+              </div>
+              <h1 className="m-0 text-[22px] font-bold tracking-tight text-slate-100 sm:text-[27px]">Hospital Admin Dashboard</h1>
+              <p className="mb-0 mt-1.5 text-xs text-slate-300 sm:text-[13px]">
+                Welcome back, <strong className="font-semibold text-blue-400">Dr. Administrator.</strong> Here&apos;s your hospital overview.
+              </p>
             </div>
-            <span className="modules-caption">Manage your hospital operations</span>
+            <div className="flex items-center justify-between gap-3 lg:justify-end">
+              <span className="flex h-9 items-center gap-2 rounded-lg border border-[#2b3544] bg-[#18212e] px-3 text-[11px] text-slate-200">
+                <CalendarDays size={15} className="text-blue-400" />{dateLabel}
+              </span>
+              <span className="flex items-center gap-2 whitespace-nowrap text-[10px] text-slate-500">
+                <span className="size-1.5 rounded-full bg-emerald-400" />Updated just now
+              </span>
+            </div>
           </div>
-          <div className="modules-grid">
-            {adminModules.map(({ label, description, icon: Icon, color }) => (
-              <button
-                className={`module-card ${activeModule === label ? 'module-selected' : ''}`}
-                key={label}
-                onClick={() => {
-                  setActiveModule(label)
-                  setActiveSection(label === 'System settings' ? 'System Settings' : label)
-                }}
-                aria-pressed={activeModule === label}
-              >
-                <span className={`module-icon ${color}`}><Icon size={18} /></span>
-                <span className="module-copy"><strong>{label}</strong><small>{description}</small></span>
-                <ChevronDown className="module-arrow" size={15} />
-              </button>
+
+          <section className="mb-5 grid grid-cols-2 gap-2.5 lg:grid-cols-5" aria-label="Hospital statistics">
+            {statCards.map(({ label, value, trend, note, icon: Icon, color, trendColor, iconBg }) => (
+              <article className="relative flex min-h-[145px] justify-between overflow-hidden rounded-xl border border-[#273143] bg-gradient-to-br from-[#1d2736] to-[#1b2432] p-3.5 shadow-lg shadow-black/10 sm:min-h-[165px] sm:p-5" key={label}>
+                <div className="relative z-10 flex min-w-0 flex-col">
+                  <span className="text-[10px] font-medium leading-snug text-slate-400 sm:text-xs">{label}</span>
+                  <strong className={`mt-2 text-2xl font-bold leading-none tracking-tight sm:text-[27px] ${color}`}>{value}</strong>
+                  <span className={`mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap text-[9px] font-semibold sm:mt-5 sm:text-[11px] ${trendColor}`}>
+                    {trend}<span className="font-normal text-slate-400">{note}</span>
+                  </span>
+                </div>
+                <span className={`grid size-10 shrink-0 place-items-center rounded-lg text-white/90 sm:size-[50px] ${iconBg}`}>
+                  <Icon size={22} />
+                </span>
+                <svg className="absolute inset-x-0 bottom-0 h-8 w-full opacity-15" viewBox="0 0 100 25" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 21 C15 18 14 13 27 16 S43 10 54 13 S68 3 79 9 S90 5 100 2" fill="none" stroke="currentColor" strokeWidth="2" />
+                </svg>
+              </article>
             ))}
+            <article className="relative col-span-2 min-h-[126px] overflow-hidden rounded-xl border border-[#273143] border-l-[3px] border-l-purple-500 bg-gradient-to-br from-[#1d2736] to-[#1b2432] p-4 shadow-lg shadow-black/10 lg:col-span-1 lg:min-h-[165px] lg:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-300">Monthly Revenue</span>
+                <span className="grid size-9 place-items-center rounded-lg bg-purple-900/80 text-purple-200"><DollarSign size={21} /></span>
+              </div>
+              <div className="mt-3 flex items-baseline gap-2 lg:mt-5">
+                <strong className="text-[22px] font-bold tracking-tight text-slate-100">$983.2K</strong>
+                <span className="text-[10px] font-semibold text-emerald-400">↗ 8.1%</span>
+              </div>
+              <span className="mt-1 block text-[10px] text-slate-400">$86.4K more than last month</span>
+              <div className="absolute inset-x-4 bottom-4 h-[3px] rounded-full bg-purple-950"><span className="block h-full w-[72%] rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-400" /></div>
+            </article>
+          </section>
+
+          <section className="mb-5" aria-labelledby="admin-modules-title">
+            <div className="mb-3 flex items-end justify-between gap-3 px-0.5">
+              <div>
+                <span className="text-[8px] font-bold tracking-[1.15px] text-slate-500">WORKSPACE</span>
+                <h2 id="admin-modules-title" className="mb-0 mt-1 text-[15px] font-semibold text-slate-200">Administration</h2>
+              </div>
+              <span className="text-right text-[10px] text-slate-500">Manage your hospital operations</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              {adminModules.map(({ label, description, icon: Icon, color }) => (
+                <button
+                  className={`flex min-h-[66px] min-w-0 items-center gap-2 rounded-xl border p-2.5 text-left transition hover:-translate-y-px hover:border-violet-500/50 hover:bg-[#1d2436] sm:gap-2.5 sm:p-3 ${activeModule === label ? 'border-violet-500/70 bg-[#1d2436]' : 'border-[#273143] bg-gradient-to-br from-[#171f2d] to-[#141c28]'}`}
+                  key={label}
+                  onClick={() => {
+                    setActiveModule(label)
+                    setActiveSection(label === 'System settings' ? 'System Settings' : label)
+                  }}
+                  aria-pressed={activeModule === label}
+                >
+                  <span className={`grid size-8 shrink-0 place-items-center rounded-lg sm:size-[35px] ${color}`}><Icon size={18} /></span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <strong className="truncate text-[9px] font-semibold text-slate-200 sm:text-[10px]">{label}</strong>
+                    <small className="line-clamp-2 text-[7px] leading-snug text-slate-500 sm:text-[8px]">{description}</small>
+                  </span>
+                  <ChevronDown size={14} className="shrink-0 -rotate-90 text-slate-500" />
+                </button>
+              ))}
+            </div>
+            {activeModule && (
+              <p className="mb-0 mt-2 flex items-center gap-2 text-[10px] text-slate-400" role="status">
+                <span className="size-1.5 rounded-full bg-emerald-400" />{activeModule} selected. Use the navigation to manage this area.
+              </p>
+            )}
+          </section>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <AdmissionsChart />
+            <AppointmentChart />
           </div>
-          {activeModule && (
-            <p className="module-feedback" role="status">
-              <span className="online-dot" /> {activeModule} selected. Use the navigation to manage this area.
-            </p>
-          )}
-        </section>
 
-        <div className="charts-grid">
-          <AdmissionsChart />
-          <AppointmentChart />
+          <section className="mt-4 flex min-h-[64px] flex-wrap items-center gap-2.5 rounded-xl border border-[#252f40] bg-[#111925] px-3 py-2.5 sm:gap-3.5 sm:px-4" aria-label="Hospital status">
+            <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-950 text-emerald-300"><Activity size={17} /></div>
+            <div className="flex flex-col gap-0.5">
+              <strong className="text-[11px] font-semibold text-slate-200">Hospital status</strong>
+              <span className="text-[10px] text-slate-500">Everything is running smoothly</span>
+            </div>
+            <span className="hidden h-7 w-px bg-[#293342] sm:block" />
+            <span className="flex items-center gap-2 text-[9px] text-slate-400 sm:text-[10px]"><span className="size-1.5 rounded-full bg-emerald-400" />All systems operational</span>
+            <button className="ml-auto flex items-center gap-1 rounded-md bg-indigo-950/70 px-2 py-1.5 text-[9px] text-indigo-300 transition hover:bg-indigo-900/70 sm:text-[10px]">
+              View reports <ChevronDown size={13} className="-rotate-90" />
+            </button>
+          </section>
+          <footer className="pt-3 text-center text-[9px] text-slate-600">AstroCare Hospital Management <span className="mx-1 text-slate-400">•</span> Secure admin portal</footer>
         </div>
-
-        <section className="activity-strip" aria-label="Hospital status">
-          <div className="activity-icon"><Activity size={17} /></div>
-          <div className="activity-copy"><strong>Hospital status</strong><span>Everything is running smoothly</span></div>
-          <span className="activity-separator" />
-          <span className="activity-detail"><span className="online-dot" /> All systems operational</span>
-          <button className="activity-link">View reports <ChevronDown size={14} /></button>
-        </section>
-        <footer className="dashboard-footer">AstroCare Hospital Management <span>•</span> Secure admin portal</footer>
       </main>
     </div>
   )
