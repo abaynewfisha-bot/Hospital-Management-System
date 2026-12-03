@@ -24,6 +24,7 @@ import {
   X,
   Download,
 } from 'lucide-react'
+import { Prescriptions } from '../prescriptions/Prescriptions'
 
 type PharmacyPage = 'Dashboard' | 'Inventory' | 'Purchases' | 'Sales' | 'Suppliers' | 'Reports' | 'Settings' | 'Prescriptions'
 type Medicine = {
@@ -224,7 +225,6 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
   const [query, setQuery] = useState('')
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [notice, setNotice] = useState('')
-  const [prescriptionFilter, setPrescriptionFilter] = useState('All')
   const [selectedPrescription, setSelectedPrescription] = useState('')
   const [settings, setSettings] = useState({
     reorderLevel: '10',
@@ -237,11 +237,6 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
     () => medicines.filter((medicine) => `${medicine.name} ${medicine.category} ${medicine.batch}`.toLowerCase().includes(query.toLowerCase())),
     [medicines, query],
   )
-  const filteredPrescriptions = prescriptionRows.filter((prescription) => {
-    const matchesSearch = `${prescription.id} ${prescription.patient} ${prescription.medicine}`.toLowerCase().includes(query.toLowerCase())
-    return matchesSearch && (prescriptionFilter === 'All' || prescription.status === prescriptionFilter)
-  })
-
   function addMedicine(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
@@ -579,44 +574,18 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
           )}
 
           {activePage === 'Prescriptions' && (
-            <section className="overflow-hidden rounded-2xl border border-[#e5ebe8] bg-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-                <div>
-                  <h2 className="m-0 text-sm font-bold text-[#1b2b26]">Prescription queue</h2>
-                  <p className="mb-0 mt-1 text-[9px] text-[#87948e]">Review and fulfill prescriptions from clinicians</p>
-                </div>
-                <div className="flex gap-1 rounded-lg bg-[#f2f6f3] p-1">
-                  {['All', 'Pending', 'Ready', 'Dispensed'].map((filter) => (
-                    <button className={`rounded-md px-2 py-1.5 text-[8px] font-medium transition sm:px-2.5 ${prescriptionFilter === filter ? 'bg-white text-[#168451] shadow-sm' : 'text-[#7c8b83] hover:text-[#395648]'}`} key={filter} onClick={() => setPrescriptionFilter(filter)}>
-                      {filter}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[750px] border-collapse text-left">
-                  <thead><tr className="border-y border-[#e8eeeb] bg-[#fafcfb] text-[9px] font-semibold uppercase tracking-wide text-[#91a099]">
-                    <th className="px-4 py-3">Prescription</th><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Medicine</th><th className="px-4 py-3">Quantity</th><th className="px-4 py-3">Prescriber</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Action</th>
-                  </tr></thead>
-                  <tbody>
-                    {filteredPrescriptions.map((prescription) => (
-                      <tr className="border-b border-[#f0f3f1] last:border-0" key={prescription.id}>
-                        <td className="px-4 py-3 text-[10px] font-semibold text-[#365347]">{prescription.id}<span className="mt-1 block text-[8px] font-normal text-[#9aa59f]">{prescription.date}</span></td>
-                        <td className="px-4 py-3 text-[10px] font-medium text-[#405149]">{prescription.patient}</td>
-                        <td className="px-4 py-3 text-[10px] text-[#66756f]">{prescription.medicine}</td>
-                        <td className="px-4 py-3 text-[10px] text-[#66756f]">{prescription.quantity}</td>
-                        <td className="px-4 py-3 text-[10px] text-[#66756f]">{prescription.prescriber}</td>
-                        <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-[8px] font-medium ${prescription.status === 'Pending' ? 'bg-[#fff2d6] text-[#9d7524]' : prescription.status === 'Ready' ? 'bg-[#e6f4eb] text-[#31855a]' : 'bg-[#edf1f3] text-[#65756d]'}`}>{prescription.status}</span></td>
-                        <td className="px-4 py-3">
-                          <button onClick={() => setSelectedPrescription(prescription.id)} className="rounded-md border border-[#dce9e1] px-2.5 py-1.5 text-[9px] font-medium text-[#168451] hover:bg-[#f0f8f3]">{prescription.status === 'Pending' ? 'Review' : 'Details'}</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {filteredPrescriptions.length === 0 && <p className="px-4 py-10 text-center text-xs text-[#81908a]">No prescriptions match these filters.</p>}
-              </div>
-            </section>
+            <Prescriptions
+              prescriptions={prescriptionRows.map((prescription) => ({
+                id: prescription.id,
+                patientName: prescription.patient,
+                doctorName: prescription.prescriber,
+                prescriptionDate: prescription.date,
+                medicineCount: 1,
+                status: prescription.status,
+                medicines: [`${prescription.medicine} — ${prescription.quantity}`],
+              }))}
+              onView={setSelectedPrescription}
+            />
           )}
         </main>
       </div>

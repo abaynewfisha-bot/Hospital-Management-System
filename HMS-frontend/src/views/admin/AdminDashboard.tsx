@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import {
   Activity,
   Bell,
@@ -9,17 +9,22 @@ import {
   ChartNoAxesCombined,
   ChevronDown,
   ChevronsRight,
+  Clock3,
   ClipboardPlus,
   CreditCard,
   DollarSign,
+  Eye,
   FileText,
   FlaskConical,
   HeartPulse,
   Home,
+  Mail,
   Menu,
   Moon,
   MoreHorizontal,
   Pill,
+  Phone,
+  Plus,
   Search,
   Settings,
   ShieldPlus,
@@ -27,8 +32,8 @@ import {
   UserRoundCheck,
   UserRoundPlus,
   Users,
+  X,
 } from 'lucide-react'
-import PharmacyDashboard from '../pharmacy/PharmacyDashboard'
 import LaboratoryDashboard from '../laboratory/LaboratoryDashboard'
 import PatientManagement from '../patients/PatientManagement'
 import AppointmentManagement from '../appointments/AppointmentManagement'
@@ -37,6 +42,7 @@ import BillingDashboard from '../billing/BillingDashboard'
 import ReportsDashboard from '../reports/ReportsDashboard'
 
 const ReceptionistDashboard = lazy(() => import('../receptionist/ReceptionistDashboard'))
+const PharmacyDashboard = lazy(() => import('../pharmacy/PharmacyDashboard'))
 
 const admissions = [21, 29, 69, 61, 38, 64, 46, 25, 65, 67, 63, 53, 39, 21, 63, 41, 37, 20, 52, 61, 63, 43, 29, 58, 21, 50, 42, 44, 22, 56, 50]
 const appointmentTypes = [
@@ -69,6 +75,30 @@ const adminModules = [
   { label: 'Departments', description: 'Clinical units and services', icon: Building2, color: 'text-blue-300 bg-blue-500/15' },
   { label: 'Reports', description: 'Operational and financial insights', icon: ChartNoAxesCombined, color: 'text-orange-300 bg-orange-500/15' },
   { label: 'System settings', description: 'Configure your hospital workspace', icon: Settings, color: 'text-rose-300 bg-rose-500/15' },
+]
+
+type NurseAvailability = 'Available' | 'On leave' | 'Off duty'
+type NurseShift = 'Day shift' | 'Evening shift' | 'Night shift'
+type Nurse = {
+  id: string
+  name: string
+  email: string
+  phone: string
+  department: string
+  qualifications: string[]
+  shift: NurseShift
+  availability: NurseAvailability
+  experience: string
+}
+
+const nurseDepartments = ['Emergency', 'Cardiology', 'Pediatrics', 'Surgery', 'Maternity', 'Intensive Care']
+const initialNurses: Nurse[] = [
+  { id: 'NS-1042', name: 'Sarah Johnson', email: 'sarah.johnson@astrocare.example', phone: '+1 (555) 014-2042', department: 'Emergency', qualifications: ['RN', 'BLS'], shift: 'Day shift', availability: 'Available', experience: '6 years' },
+  { id: 'NS-1038', name: 'Michael Chan', email: 'michael.chan@astrocare.example', phone: '+1 (555) 014-1038', department: 'Cardiology', qualifications: ['BSN', 'ACLS'], shift: 'Night shift', availability: 'Available', experience: '9 years' },
+  { id: 'NS-1031', name: 'Emily Davis', email: 'emily.davis@astrocare.example', phone: '+1 (555) 014-1031', department: 'Pediatrics', qualifications: ['RN', 'PALS'], shift: 'Evening shift', availability: 'On leave', experience: '4 years' },
+  { id: 'NS-1027', name: 'James Wilson', email: 'james.wilson@astrocare.example', phone: '+1 (555) 014-1027', department: 'Surgery', qualifications: ['BSN', 'CNOR'], shift: 'Day shift', availability: 'Available', experience: '11 years' },
+  { id: 'NS-1024', name: 'Maria Garcia', email: 'maria.garcia@astrocare.example', phone: '+1 (555) 014-1024', department: 'Maternity', qualifications: ['RN', 'RNC-OB'], shift: 'Night shift', availability: 'Off duty', experience: '7 years' },
+  { id: 'NS-1019', name: 'Robert Taylor', email: 'robert.taylor@astrocare.example', phone: '+1 (555) 014-1019', department: 'Intensive Care', qualifications: ['BSN', 'CCRN'], shift: 'Evening shift', availability: 'Available', experience: '8 years' },
 ]
 
 function makeLinePath(values: number[]) {
@@ -165,6 +195,265 @@ function AppointmentChart() {
   )
 }
 
+function NurseManagement({ onBack }: { onBack: () => void }) {
+  const [nurses, setNurses] = useState(initialNurses)
+  const [search, setSearch] = useState('')
+  const [availabilityFilter, setAvailabilityFilter] = useState('All nurses')
+  const [editingNurse, setEditingNurse] = useState<Nurse | null>(null)
+  const [selectedNurseId, setSelectedNurseId] = useState('')
+  const [formOpen, setFormOpen] = useState(false)
+  const [formError, setFormError] = useState('')
+
+  const filteredNurses = nurses.filter((nurse) => {
+    const searchableText = `${nurse.name} ${nurse.id} ${nurse.department} ${nurse.qualifications.join(' ')}`
+    return searchableText.toLowerCase().includes(search.toLowerCase())
+      && (availabilityFilter === 'All nurses' || nurse.availability === availabilityFilter)
+  })
+  const selectedNurse = nurses.find((nurse) => nurse.id === selectedNurseId)
+  const availableCount = nurses.filter((nurse) => nurse.availability === 'Available').length
+  const nightShiftCount = nurses.filter((nurse) => nurse.shift === 'Night shift').length
+  const leaveCount = nurses.filter((nurse) => nurse.availability === 'On leave').length
+
+  function updateNurse(nurseId: string, updates: Partial<Nurse>) {
+    setNurses((current) => current.map((nurse) => nurse.id === nurseId ? { ...nurse, ...updates } : nurse))
+  }
+
+  function openNurseForm(nurse?: Nurse) {
+    setEditingNurse(nurse ?? null)
+    setFormError('')
+    setFormOpen(true)
+  }
+
+  function saveNurse(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const qualifications = String(formData.get('qualifications'))
+      .split(',')
+      .map((qualification) => qualification.trim())
+      .filter(Boolean)
+    const nurseName = String(formData.get('name')).trim()
+    if (!nurseName || qualifications.length === 0) {
+      setFormError('Enter the nurse’s name and at least one qualification.')
+      return
+    }
+
+    const nurse: Nurse = {
+      id: editingNurse?.id ?? `NS-${String(Date.now()).slice(-5)}`,
+      name: nurseName,
+      email: String(formData.get('email')).trim(),
+      phone: String(formData.get('phone')).trim(),
+      department: String(formData.get('department')),
+      qualifications,
+      shift: String(formData.get('shift')) as NurseShift,
+      availability: String(formData.get('availability')) as NurseAvailability,
+      experience: String(formData.get('experience')).trim(),
+    }
+
+    setNurses((current) => editingNurse
+      ? current.map((row) => row.id === editingNurse.id ? nurse : row)
+      : [nurse, ...current])
+    setFormOpen(false)
+    setEditingNurse(null)
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f4f7fb] font-sans text-[#263548]">
+      <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-[#e7edf4] bg-white px-4 shadow-sm sm:px-6">
+        <div className="flex shrink-0 items-center gap-2 text-sm font-bold text-[#2364e8]">
+          <span className="grid size-8 place-items-center rounded-lg bg-[#2868f0] text-white"><HeartPulse size={17} /></span>
+          <span>AstroCare</span>
+        </div>
+        <label className="ml-auto flex h-9 min-w-0 max-w-[390px] flex-1 items-center gap-2 rounded-lg border border-[#e7edf3] bg-[#f8fafc] px-3 text-[#8997a8]">
+          <Search size={14} />
+          <span className="sr-only">Search nurses, staff, or records</span>
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search nurses, staff, or records..." className="min-w-0 flex-1 bg-transparent text-[11px] text-[#36465a] outline-none placeholder:text-[#9aa7b6]" />
+        </label>
+        <div className="hidden items-center gap-2 pl-2 sm:flex">
+          <span className="grid size-8 place-items-center rounded-full bg-[#2868f0] text-[10px] font-bold text-white">AD</span>
+          <span className="text-right"><strong className="block text-[10px] font-semibold text-[#334155]">Admin</strong><small className="block text-[8px] text-[#8997a8]">Hospital staff</small></span>
+        </div>
+      </header>
+
+      <aside className="fixed bottom-0 left-0 top-16 z-20 hidden w-[190px] flex-col border-r border-[#e7edf4] bg-white px-3 py-4 sm:flex">
+        <p className="mb-2 px-2 text-[8px] font-bold uppercase tracking-[1.2px] text-[#9aa7b6]">Workspace</p>
+        <button onClick={onBack} className="mb-1 flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-left text-[10px] font-medium text-[#748297] transition hover:bg-[#f4f7fb] hover:text-[#2868f0]">
+          <Home size={15} />Admin overview
+        </button>
+        <button className="flex h-10 items-center gap-2.5 rounded-lg bg-[#edf4ff] px-2.5 text-left text-[10px] font-semibold text-[#2868f0]" aria-current="page">
+          <Users size={15} />Nurse management
+        </button>
+        <div className="mt-auto border-t border-[#edf1f5] pt-3">
+          <button onClick={onBack} className="flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[10px] font-medium text-[#748297] transition hover:bg-[#f4f7fb] hover:text-[#2868f0]">
+            <Settings size={15} />Administration
+          </button>
+        </div>
+      </aside>
+
+      <main className="min-h-screen pt-16 sm:ml-[190px]">
+        <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="text-[9px] font-semibold uppercase tracking-[1.25px] text-[#8795a7]">Staff workspace</span>
+              <h1 className="mb-0 mt-1 text-[23px] font-bold tracking-tight text-[#233248]">Nurse Management</h1>
+              <p className="mb-0 mt-1 text-[11px] text-[#8997a8]">Manage your nursing team, department assignments, and shifts.</p>
+            </div>
+            <button onClick={() => openNurseForm()} className="flex h-9 items-center gap-2 rounded-lg bg-[#2868f0] px-3.5 text-[10px] font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-[#1d56d4]">
+              <Plus size={14} />Register nurse
+            </button>
+          </div>
+
+          <section className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Nurse statistics">
+            {[
+              { label: 'Total nurses', value: nurses.length, note: 'In the staff directory', icon: Users, tone: 'bg-[#edf4ff] text-[#2868f0]' },
+              { label: 'Available now', value: availableCount, note: 'Ready for assignment', icon: UserRoundCheck, tone: 'bg-[#eaf8f0] text-[#1d9a5c]' },
+              { label: 'Night shift', value: nightShiftCount, note: 'Scheduled tonight', icon: Clock3, tone: 'bg-[#f1edff] text-[#7857d8]' },
+              { label: 'On leave', value: leaveCount, note: 'Currently unavailable', icon: CalendarDays, tone: 'bg-[#fff4e8] text-[#d98a22]' },
+            ].map(({ label, value, note, icon: Icon, tone }) => (
+              <article key={label} className="rounded-xl border border-[#e7edf4] bg-white p-3.5 shadow-sm sm:p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div><p className="mb-0 text-[10px] font-medium text-[#8090a3]">{label}</p><strong className="mt-1 block text-[23px] font-bold leading-tight text-[#263548]">{value}</strong></div>
+                  <span className={`grid size-9 place-items-center rounded-lg ${tone}`}><Icon size={17} /></span>
+                </div>
+                <p className="mb-0 mt-2 text-[9px] text-[#99a5b3]">{note}</p>
+              </article>
+            ))}
+          </section>
+
+          <div className="grid items-start gap-4 xl:grid-cols-12">
+            <section className="overflow-hidden rounded-xl border border-[#e7edf4] bg-white shadow-sm xl:col-span-8" aria-labelledby="nurse-directory-title">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1f5] px-4 py-3.5">
+                <div>
+                  <h2 id="nurse-directory-title" className="mb-0 text-[13px] font-bold text-[#2b3a4e]">Nurse directory</h2>
+                  <p className="mb-0 mt-1 text-[9px] text-[#91a0b0]">{filteredNurses.length} nurses shown · Update assignments and availability</p>
+                </div>
+                <select aria-label="Filter nurses by availability" value={availabilityFilter} onChange={(event) => setAvailabilityFilter(event.target.value)} className="h-8 rounded-lg border border-[#e4eaf1] bg-white px-2.5 text-[9px] text-[#617186] outline-none focus:border-[#8db1ff]">
+                  {['All nurses', 'Available', 'On leave', 'Off duty'].map((status) => <option key={status}>{status}</option>)}
+                </select>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[880px] border-collapse text-left">
+                  <thead><tr className="bg-[#f8fafc] text-[8px] font-semibold uppercase tracking-wide text-[#93a0af]">
+                    <th className="px-4 py-2.5">Nurse</th><th className="px-3 py-2.5">Department</th><th className="px-3 py-2.5">Qualifications</th><th className="px-3 py-2.5">Work shift</th><th className="px-3 py-2.5">Availability</th><th className="px-3 py-2.5 text-right">Actions</th>
+                  </tr></thead>
+                  <tbody>
+                    {filteredNurses.map((nurse) => (
+                      <tr key={nurse.id} className="border-t border-[#eff3f7] align-middle hover:bg-[#fbfcfe]">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#eaf1ff] text-[9px] font-bold text-[#2868f0]">{nurse.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
+                            <span><strong className="block text-[9px] font-semibold text-[#39495d]">{nurse.name}</strong><small className="mt-0.5 block text-[8px] text-[#96a2b0]">{nurse.id}</small></span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <select aria-label={`Department for ${nurse.name}`} value={nurse.department} onChange={(event) => updateNurse(nurse.id, { department: event.target.value })} className="max-w-[120px] rounded-md border border-[#e7edf4] bg-white px-1.5 py-1.5 text-[8px] text-[#596a7e] outline-none focus:border-[#8db1ff]">
+                            {nurseDepartments.map((department) => <option key={department}>{department}</option>)}
+                          </select>
+                        </td>
+                        <td className="px-3 py-3"><div className="flex max-w-[130px] flex-wrap gap-1">{nurse.qualifications.map((qualification) => <span key={qualification} className="rounded bg-[#f0f4f9] px-1.5 py-1 text-[7px] font-medium text-[#708096]">{qualification}</span>)}</div></td>
+                        <td className="px-3 py-3">
+                          <select aria-label={`Shift for ${nurse.name}`} value={nurse.shift} onChange={(event) => updateNurse(nurse.id, { shift: event.target.value as NurseShift })} className="rounded-md border border-[#e7edf4] bg-white px-1.5 py-1.5 text-[8px] text-[#596a7e] outline-none focus:border-[#8db1ff]">
+                            {(['Day shift', 'Evening shift', 'Night shift'] as NurseShift[]).map((shift) => <option key={shift}>{shift}</option>)}
+                          </select>
+                        </td>
+                        <td className="px-3 py-3">
+                          <select aria-label={`Availability for ${nurse.name}`} value={nurse.availability} onChange={(event) => updateNurse(nurse.id, { availability: event.target.value as NurseAvailability })} className={`rounded-full border-0 px-2 py-1.5 text-[8px] font-semibold outline-none ${nurse.availability === 'Available' ? 'bg-[#e9f8ef] text-[#238b56]' : nurse.availability === 'On leave' ? 'bg-[#fff4e6] text-[#bc7a21]' : 'bg-[#f0f2f5] text-[#788697]'}`}>
+                            {(['Available', 'On leave', 'Off duty'] as NurseAvailability[]).map((status) => <option key={status}>{status}</option>)}
+                          </select>
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex justify-end gap-1">
+                            <button onClick={() => setSelectedNurseId(nurse.id)} className="grid size-7 place-items-center rounded-md text-[#71839a] hover:bg-[#edf4ff] hover:text-[#2868f0]" aria-label={`View ${nurse.name} details`} title="View details"><Eye size={13} /></button>
+                            <button onClick={() => openNurseForm(nurse)} className="grid size-7 place-items-center rounded-md text-[#71839a] hover:bg-[#edf4ff] hover:text-[#2868f0]" aria-label={`Edit ${nurse.name}`} title="Edit nurse"><MoreHorizontal size={15} /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredNurses.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-[10px] text-[#8291a3]">No nurses match your search or filter.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-[#e7edf4] bg-white p-4 shadow-sm xl:col-span-4" aria-labelledby="department-assignments-title">
+              <div className="mb-3 flex items-start justify-between gap-2">
+                <div><h2 id="department-assignments-title" className="mb-0 text-[13px] font-bold text-[#2b3a4e]">Department assignments</h2><p className="mb-0 mt-1 text-[9px] text-[#91a0b0]">Current nursing coverage by department</p></div>
+                <Building2 size={16} className="text-[#8295af]" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {nurseDepartments.map((department) => {
+                  const assignedNurses = nurses.filter((nurse) => nurse.department === department)
+                  return (
+                    <article key={department} className={`min-h-[82px] rounded-lg border p-2.5 ${assignedNurses.length ? 'border-[#d7e9df] bg-[#f6fbf8]' : 'border-dashed border-[#dfe6ee] bg-[#fbfcfd]'}`}>
+                      <div className="flex items-start justify-between gap-1">
+                        <strong className="text-[9px] font-semibold text-[#485a6f]">{department}</strong>
+                        <span className={`rounded-full px-1.5 py-0.5 text-[7px] font-semibold ${assignedNurses.length ? 'bg-[#e5f5ec] text-[#258856]' : 'bg-[#f0f3f6] text-[#8492a2]'}`}>{assignedNurses.length} assigned</span>
+                      </div>
+                      {assignedNurses.length > 0
+                        ? <p className="mb-0 mt-2 line-clamp-2 text-[8px] leading-relaxed text-[#7b8b9d]">{assignedNurses.map((nurse) => nurse.name).join(', ')}</p>
+                        : <p className="mb-0 mt-2 text-[8px] text-[#9aa6b4]">No nurses assigned</p>}
+                    </article>
+                  )
+                })}
+              </div>
+              <p className="mb-0 mt-3 flex items-center gap-1.5 text-[8px] text-[#8b98a8]"><Building2 size={11} />Change a nurse&apos;s department from the directory.</p>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      {formOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#15243a]/35 p-4 backdrop-blur-sm" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setFormOpen(false) }}>
+          <form onSubmit={saveNurse} className="w-full max-w-lg rounded-2xl border border-[#e5ebf2] bg-white p-5 shadow-2xl sm:p-6">
+            <div className="mb-4 flex items-start justify-between">
+              <div><h2 className="mb-0 text-base font-bold text-[#29394e]">{editingNurse ? 'Update nurse details' : 'Register new nurse'}</h2><p className="mb-0 mt-1 text-[9px] text-[#8b99a9]">Add staff details, qualifications, and work assignment.</p></div>
+              <button type="button" onClick={() => setFormOpen(false)} aria-label="Close nurse form" className="grid size-8 place-items-center rounded-lg text-[#7b8998] hover:bg-[#f2f5f8]"><X size={16} /></button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Full name<input required name="name" defaultValue={editingNurse?.name ?? ''} className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="Nurse name" /></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Email address<input required type="email" name="email" defaultValue={editingNurse?.email ?? ''} className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="name@hospital.example" /></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Phone number<input required name="phone" defaultValue={editingNurse?.phone ?? ''} className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="+1 (555) 000-0000" /></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Qualifications<input required name="qualifications" defaultValue={editingNurse?.qualifications.join(', ') ?? ''} className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="RN, BLS" /></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Department<select name="department" defaultValue={editingNurse?.department ?? nurseDepartments[0]} className="h-9 rounded-lg border border-[#e2e8ef] bg-white px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]">{nurseDepartments.map((department) => <option key={department}>{department}</option>)}</select></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Work shift<select name="shift" defaultValue={editingNurse?.shift ?? 'Day shift'} className="h-9 rounded-lg border border-[#e2e8ef] bg-white px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]">{(['Day shift', 'Evening shift', 'Night shift'] as NurseShift[]).map((shift) => <option key={shift}>{shift}</option>)}</select></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Availability<select name="availability" defaultValue={editingNurse?.availability ?? 'Available'} className="h-9 rounded-lg border border-[#e2e8ef] bg-white px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]">{(['Available', 'On leave', 'Off duty'] as NurseAvailability[]).map((status) => <option key={status}>{status}</option>)}</select></label>
+              <label className="grid gap-1 text-[9px] font-medium text-[#64758a]">Experience<input name="experience" defaultValue={editingNurse?.experience ?? ''} className="h-9 rounded-lg border border-[#e2e8ef] px-3 text-[10px] text-[#34455a] outline-none focus:border-[#83aaff]" placeholder="e.g. 5 years" /></label>
+            </div>
+            {formError && <p role="alert" className="mb-0 mt-3 text-[9px] font-medium text-rose-600">{formError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg border border-[#e2e8ef] px-3.5 py-2 text-[9px] font-medium text-[#68798d] hover:bg-[#f8fafc]">Cancel</button>
+              <button type="submit" className="flex items-center gap-1.5 rounded-lg bg-[#2868f0] px-3.5 py-2 text-[9px] font-semibold text-white hover:bg-[#1d56d4]"><Plus size={12} />{editingNurse ? 'Save changes' : 'Register nurse'}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {selectedNurse && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#15243a]/35 p-4 backdrop-blur-sm" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setSelectedNurseId('') }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="nurse-details-title" className="w-full max-w-md rounded-2xl border border-[#e5ebf2] bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 place-items-center rounded-full bg-[#eaf1ff] text-[11px] font-bold text-[#2868f0]">{selectedNurse.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
+                <div><h2 id="nurse-details-title" className="mb-0 text-sm font-bold text-[#2b3a4e]">{selectedNurse.name}</h2><p className="mb-0 mt-1 text-[9px] text-[#8c99a9]">{selectedNurse.id} · {selectedNurse.experience} experience</p></div>
+              </div>
+              <button onClick={() => setSelectedNurseId('')} aria-label="Close nurse details" className="grid size-8 place-items-center rounded-lg text-[#7b8998] hover:bg-[#f2f5f8]"><X size={16} /></button>
+            </div>
+            <div className="mt-5 space-y-3 border-t border-[#edf1f5] pt-4 text-[10px]">
+              <p className="flex items-center gap-2 text-[#65768b]"><Mail size={13} className="text-[#8b9bb0]" />{selectedNurse.email}</p>
+              <p className="flex items-center gap-2 text-[#65768b]"><Phone size={13} className="text-[#8b9bb0]" />{selectedNurse.phone}</p>
+              <p className="flex items-center gap-2 text-[#65768b]"><Building2 size={13} className="text-[#8b9bb0]" />{selectedNurse.department}</p>
+              <p className="flex items-center gap-2 text-[#65768b]"><Clock3 size={13} className="text-[#8b9bb0]" />{selectedNurse.shift} · {selectedNurse.availability}</p>
+              <div><span className="mb-1.5 block text-[8px] font-semibold uppercase tracking-wide text-[#94a1b0]">Qualifications</span><div className="flex flex-wrap gap-1.5">{selectedNurse.qualifications.map((qualification) => <span key={qualification} className="rounded-md bg-[#f0f4f9] px-2 py-1 text-[8px] font-medium text-[#62748a]">{qualification}</span>)}</div></div>
+            </div>
+            <div className="mt-5 flex justify-end">
+              <button onClick={() => { openNurseForm(selectedNurse); setSelectedNurseId('') }} className="rounded-lg bg-[#2868f0] px-3.5 py-2 text-[9px] font-semibold text-white hover:bg-[#1d56d4]">Edit nurse</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function AdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [activeSection, setActiveSection] = useState('Overview')
@@ -254,7 +543,11 @@ function AdminDashboard() {
     )
   }
   if (activeTopLink === 'Pharmacy') {
-    return <PharmacyDashboard onBack={() => setActiveTopLink('Admin')} onBilling={() => setActiveTopLink('Billing')} onReports={() => setActiveTopLink('Reports')} />
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#f5f7fb] text-sm text-slate-500">Loading pharmacy workspace...</div>}>
+        <PharmacyDashboard onBack={() => setActiveTopLink('Admin')} onBilling={() => setActiveTopLink('Billing')} onReports={() => setActiveTopLink('Reports')} />
+      </Suspense>
+    )
   }
   if (activeTopLink === 'Lab') {
     return (
@@ -267,6 +560,15 @@ function AdminDashboard() {
         onBilling={() => setActiveTopLink('Billing')}
         onReports={() => setActiveTopLink('Reports')}
       />
+    )
+  }
+  if (activeSection === 'Staff') {
+    return (
+      <NurseManagement onBack={() => {
+        setActiveSection('Overview')
+        setActiveModule('')
+        setActiveTopLink('Admin')
+      }} />
     )
   }
 
