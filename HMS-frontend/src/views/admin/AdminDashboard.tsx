@@ -43,6 +43,7 @@ import ReportsDashboard from '../reports/ReportsDashboard'
 
 const ReceptionistDashboard = lazy(() => import('../receptionist/ReceptionistDashboard'))
 const PharmacyDashboard = lazy(() => import('../pharmacy/PharmacyDashboard'))
+const DoctorDashboard = lazy(() => import('../nurse/NurseDashboard'))
 
 const admissions = [21, 29, 69, 61, 38, 64, 46, 25, 65, 67, 63, 53, 39, 21, 63, 41, 37, 20, 52, 61, 63, 43, 29, 58, 21, 50, 42, 44, 22, 56, 50]
 const appointmentTypes = [
@@ -58,6 +59,7 @@ const sidebarItems = [
   { label: 'Patients', icon: Users, color: 'text-emerald-400' },
   { label: 'Reception', icon: UserRoundPlus, color: 'text-sky-400' },
   { label: 'Users', icon: Users, color: 'text-emerald-400' },
+  { label: 'Doctors', icon: UserRoundCheck, color: 'text-blue-400' },
   { label: 'Staff', icon: UserRoundPlus, color: 'text-rose-400' },
   { label: 'Departments', icon: Building2, color: 'text-teal-400' },
   { label: 'Reports', icon: ChartNoAxesCombined, color: 'text-amber-300' },
@@ -71,6 +73,7 @@ const sidebarItems = [
 
 const adminModules = [
   { label: 'Users', description: 'Manage accounts and access roles', icon: Users, color: 'text-violet-300 bg-violet-500/15' },
+  { label: 'Doctors', description: 'Doctor directory and availability', icon: UserRoundCheck, color: 'text-blue-300 bg-blue-500/15' },
   { label: 'Staff', description: 'Staff directory and availability', icon: UserRoundCheck, color: 'text-emerald-300 bg-emerald-500/15' },
   { label: 'Departments', description: 'Clinical units and services', icon: Building2, color: 'text-blue-300 bg-blue-500/15' },
   { label: 'Reports', description: 'Operational and financial insights', icon: ChartNoAxesCombined, color: 'text-orange-300 bg-orange-500/15' },
@@ -542,6 +545,19 @@ function AdminDashboard() {
       />
     )
   }
+  if (activeTopLink === 'Doctors') {
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#f5f7fb] text-sm text-slate-500">Loading doctor management...</div>}>
+        <DoctorDashboard
+          onBack={() => setActiveTopLink('Admin')}
+          onNurses={() => {
+            setActiveTopLink('Admin')
+            setActiveSection('Staff')
+          }}
+        />
+      </Suspense>
+    )
+  }
   if (activeTopLink === 'Pharmacy') {
     return (
       <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#f5f7fb] text-sm text-slate-500">Loading pharmacy workspace...</div>}>
@@ -675,6 +691,7 @@ function AdminDashboard() {
               onClick={() => {
                 setActiveSection(label)
                 if (label === 'Patients') setActiveTopLink('Patients')
+                if (label === 'Doctors') setActiveTopLink('Doctors')
                 if (label === 'Reception') setActiveTopLink('Reception')
                 if (label === 'Appointments') setActiveTopLink('Appointments')
                 if (label === 'Records') setActiveTopLink('Records')
@@ -773,6 +790,7 @@ function AdminDashboard() {
                     setActiveModule(label)
                     setActiveSection(label === 'System settings' ? 'System Settings' : label)
                     if (label === 'Reports') setActiveTopLink('Reports')
+                    if (label === 'Doctors') setActiveTopLink('Doctors')
                   }}
                   aria-pressed={activeModule === label}
                 >
