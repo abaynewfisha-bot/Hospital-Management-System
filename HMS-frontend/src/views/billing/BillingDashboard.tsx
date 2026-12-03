@@ -185,6 +185,7 @@ function BillingDashboard({
   onPharmacy,
   onLaboratory,
   onMedicalRecords,
+  onReports,
 }: {
   onBack: () => void
   onPatients: () => void
@@ -192,6 +193,7 @@ function BillingDashboard({
   onPharmacy: () => void
   onLaboratory: () => void
   onMedicalRecords: () => void
+  onReports: () => void
 }) {
   const payments = initialPayments
   const [search, setSearch] = useState('')
@@ -235,6 +237,7 @@ function BillingDashboard({
     if (label === 'Medication' || label === 'Pharmacy') onPharmacy()
     if (label === 'Laboratory') onLaboratory()
     if (label === 'Records') onMedicalRecords()
+    if (label === 'Reports') onReports()
   }
 
   return (
@@ -252,7 +255,7 @@ function BillingDashboard({
             ['Schedule', 'Appointments'],
             ['Medication', 'Pharmacy'],
             ['Authorizations', 'Records'],
-            ['Reports', 'Records'],
+            ['Reports', 'Reports'],
             ['Visited Maintenance', 'Records'],
             ['House Management', 'Admin'],
             ['Time Keeping', 'Admin'],

@@ -216,7 +216,7 @@ function MedicineTable({
   )
 }
 
-function PharmacyDashboard({ onBack, onBilling }: { onBack: () => void; onBilling: () => void }) {
+function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => void; onBilling: () => void; onReports: () => void }) {
   const [activePage, setActivePage] = useState<PharmacyPage>('Dashboard')
   const [medicines, setMedicines] = useState(initialMedicines)
   const [prescriptionRows, setPrescriptionRows] = useState(prescriptions)
@@ -316,6 +316,7 @@ function PharmacyDashboard({ onBack, onBilling }: { onBack: () => void; onBillin
             </button>
           ))}
           <button onClick={onBilling} className="flex h-10 items-center gap-3 rounded-lg px-3 text-left text-xs text-emerald-50/65 transition hover:bg-white/5 hover:text-white"><CreditCard size={16} />Billing</button>
+          <button onClick={onReports} className="flex h-10 items-center gap-3 rounded-lg px-3 text-left text-xs text-emerald-50/65 transition hover:bg-white/5 hover:text-white"><ChartNoAxesCombined size={16} />Hospital Reports</button>
         </nav>
         <div className="mt-auto border-t border-white/10 pt-4">
           <button className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-white/5" aria-label="Pharmacy user account">
@@ -356,6 +357,7 @@ function PharmacyDashboard({ onBack, onBilling }: { onBack: () => void; onBillin
             </button>
           ))}
           <button onClick={onBilling} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-medium text-[#6b7b73]"><CreditCard size={14} />Billing</button>
+          <button onClick={onReports} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-medium text-[#6b7b73]"><ChartNoAxesCombined size={14} />Hospital Reports</button>
           <button onClick={onBack} className="ml-auto flex shrink-0 items-center gap-1 rounded-lg px-2 py-2 text-[10px] text-[#6b7b73] sm:hidden"><ArrowLeft size={13} /> Admin</button>
         </nav>
 

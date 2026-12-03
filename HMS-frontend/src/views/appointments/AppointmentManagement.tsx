@@ -153,6 +153,7 @@ function AppointmentManagement({
   onLaboratory,
   onMedicalRecords,
   onBilling,
+  onReports,
 }: {
   onBack: () => void
   onPatients: () => void
@@ -160,6 +161,7 @@ function AppointmentManagement({
   onLaboratory: () => void
   onMedicalRecords: () => void
   onBilling: () => void
+  onReports: () => void
 }) {
   const [appointments, setAppointments] = useState(initialAppointments)
   const [activePage, setActivePage] = useState<AppointmentPage>('Appointments')
@@ -261,6 +263,10 @@ function AppointmentManagement({
       onBilling()
       return
     }
+    if (module === 'Reports') {
+      onReports()
+      return
+    }
     setActivePage(module === 'Appointments' ? 'Appointments' : module === 'Doctors' ? 'Profile Settings' : 'Dashboard')
   }
 
@@ -299,6 +305,7 @@ function AppointmentManagement({
             ['Lab', 'Lab'],
             ['Records', 'Records'],
             ['Billing', 'Billing'],
+            ['Reports', 'Reports'],
             ['Admin', 'Home'],
           ].map(([label, target]) => (
             <button key={label} onClick={() => activateModule(target)} className="flex items-center gap-1 text-[9px] font-medium text-[#526069] transition hover:text-[#287fc4]">{label}<ChevronDown size={10} /></button>
@@ -338,6 +345,7 @@ function AppointmentManagement({
               ['Lab', FlaskConical],
               ['Records', FileText],
               ['Billing', CreditCard],
+              ['Reports', FileText],
             ].map(([label, Icon]) => {
               const ModuleIcon = Icon
               return <button key={String(label)} onClick={() => activateModule(String(label))} className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left text-[9px] text-[#66737b] hover:bg-[#f2f5f8]"><ModuleIcon size={12} />{String(label)}</button>
@@ -356,6 +364,7 @@ function AppointmentManagement({
         <button onClick={onLaboratory} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] text-[#58656d] hover:bg-[#f2f5f8]"><FlaskConical size={12} />Lab</button>
         <button onClick={onMedicalRecords} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] text-[#58656d] hover:bg-[#f2f5f8]"><FileText size={12} />Records</button>
         <button onClick={onBilling} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] text-[#58656d] hover:bg-[#f2f5f8]"><CreditCard size={12} />Billing</button>
+        <button onClick={onReports} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] text-[#58656d] hover:bg-[#f2f5f8]"><FileText size={12} />Reports</button>
       </nav>
 
       <main className="min-h-screen px-4 pb-8 pt-[116px] sm:px-6 lg:ml-[226px] lg:px-7 lg:pt-[82px]">

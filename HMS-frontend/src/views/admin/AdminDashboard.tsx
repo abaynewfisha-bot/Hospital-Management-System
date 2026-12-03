@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   Activity,
   Bell,
@@ -34,6 +34,9 @@ import PatientManagement from '../patients/PatientManagement'
 import AppointmentManagement from '../appointments/AppointmentManagement'
 import MedicalRecordsDashboard from '../medical-records/MedicalRecordsDashboard'
 import BillingDashboard from '../billing/BillingDashboard'
+import ReportsDashboard from '../reports/ReportsDashboard'
+
+const ReceptionistDashboard = lazy(() => import('../receptionist/ReceptionistDashboard'))
 
 const admissions = [21, 29, 69, 61, 38, 64, 46, 25, 65, 67, 63, 53, 39, 21, 63, 41, 37, 20, 52, 61, 63, 43, 29, 58, 21, 50, 42, 44, 22, 56, 50]
 const appointmentTypes = [
@@ -47,6 +50,7 @@ const appointmentTypes = [
 const sidebarItems = [
   { label: 'Overview', icon: Home, color: 'text-white' },
   { label: 'Patients', icon: Users, color: 'text-emerald-400' },
+  { label: 'Reception', icon: UserRoundPlus, color: 'text-sky-400' },
   { label: 'Users', icon: Users, color: 'text-emerald-400' },
   { label: 'Staff', icon: UserRoundPlus, color: 'text-rose-400' },
   { label: 'Departments', icon: Building2, color: 'text-teal-400' },
@@ -169,6 +173,17 @@ function AdminDashboard() {
   const [search, setSearch] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
 
+  if (activeTopLink === 'Reception') {
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#f5f7fb] text-sm text-slate-500">Loading receptionist workspace...</div>}>
+        <ReceptionistDashboard
+          onBack={() => setActiveTopLink('Admin')}
+          onPatients={() => setActiveTopLink('Patients')}
+          onAppointments={() => setActiveTopLink('Appointments')}
+        />
+      </Suspense>
+    )
+  }
   if (activeTopLink === 'Patients') {
     return (
       <PatientManagement
@@ -178,6 +193,7 @@ function AdminDashboard() {
         onAppointments={() => setActiveTopLink('Appointments')}
         onMedicalRecords={() => setActiveTopLink('Records')}
         onBilling={() => setActiveTopLink('Billing')}
+        onReports={() => setActiveTopLink('Reports')}
       />
     )
   }
@@ -190,6 +206,7 @@ function AdminDashboard() {
         onLaboratory={() => setActiveTopLink('Lab')}
         onMedicalRecords={() => setActiveTopLink('Records')}
         onBilling={() => setActiveTopLink('Billing')}
+        onReports={() => setActiveTopLink('Reports')}
       />
     )
   }
@@ -202,6 +219,7 @@ function AdminDashboard() {
         onPharmacy={() => setActiveTopLink('Pharmacy')}
         onLaboratory={() => setActiveTopLink('Lab')}
         onBilling={() => setActiveTopLink('Billing')}
+        onReports={() => setActiveTopLink('Reports')}
       />
     )
   }
@@ -214,11 +232,29 @@ function AdminDashboard() {
         onPharmacy={() => setActiveTopLink('Pharmacy')}
         onLaboratory={() => setActiveTopLink('Lab')}
         onMedicalRecords={() => setActiveTopLink('Records')}
+        onReports={() => setActiveTopLink('Reports')}
+      />
+    )
+  }
+  if (activeTopLink === 'Reports') {
+    return (
+      <ReportsDashboard
+        onBack={() => setActiveTopLink('Admin')}
+        onPatients={() => setActiveTopLink('Patients')}
+        onAppointments={() => setActiveTopLink('Appointments')}
+        onBilling={() => setActiveTopLink('Billing')}
+        onMedicalRecords={() => setActiveTopLink('Records')}
+        onLaboratory={() => setActiveTopLink('Lab')}
+        onPharmacy={() => setActiveTopLink('Pharmacy')}
+        onStaff={() => {
+          setActiveTopLink('Admin')
+          setActiveSection('Staff')
+        }}
       />
     )
   }
   if (activeTopLink === 'Pharmacy') {
-    return <PharmacyDashboard onBack={() => setActiveTopLink('Admin')} onBilling={() => setActiveTopLink('Billing')} />
+    return <PharmacyDashboard onBack={() => setActiveTopLink('Admin')} onBilling={() => setActiveTopLink('Billing')} onReports={() => setActiveTopLink('Reports')} />
   }
   if (activeTopLink === 'Lab') {
     return (
@@ -229,6 +265,7 @@ function AdminDashboard() {
         onAppointments={() => setActiveTopLink('Appointments')}
         onMedicalRecords={() => setActiveTopLink('Records')}
         onBilling={() => setActiveTopLink('Billing')}
+        onReports={() => setActiveTopLink('Reports')}
       />
     )
   }
@@ -258,10 +295,12 @@ function AdminDashboard() {
         <nav className="hidden h-10 items-center rounded-xl border border-[#222b3a] bg-[#141a27] p-1 md:flex" aria-label="Main navigation">
           {[
             { label: 'Patients', icon: Users, color: 'text-violet-400' },
+            { label: 'Reception', icon: UserRoundPlus, color: 'text-sky-400' },
             { label: 'Appointments', icon: CalendarCheck, color: 'text-emerald-400' },
             { label: 'Lab', icon: FlaskConical, color: 'text-blue-400' },
             { label: 'Pharmacy', icon: Pill, color: 'text-purple-400' },
             { label: 'Billing', icon: CreditCard, color: 'text-cyan-400' },
+            { label: 'Reports', icon: ChartNoAxesCombined, color: 'text-amber-400' },
             { label: 'Admin', icon: Settings, color: 'text-rose-400' },
           ].map(({ label, icon: Icon, color }) => (
             <button
@@ -334,9 +373,11 @@ function AdminDashboard() {
               onClick={() => {
                 setActiveSection(label)
                 if (label === 'Patients') setActiveTopLink('Patients')
+                if (label === 'Reception') setActiveTopLink('Reception')
                 if (label === 'Appointments') setActiveTopLink('Appointments')
                 if (label === 'Records') setActiveTopLink('Records')
                 if (label === 'Billing') setActiveTopLink('Billing')
+                if (label === 'Reports') setActiveTopLink('Reports')
                 if (label === 'Pharmacy') setActiveTopLink('Pharmacy')
                 if (label === 'Laboratory') setActiveTopLink('Lab')
               }}
@@ -429,6 +470,7 @@ function AdminDashboard() {
                   onClick={() => {
                     setActiveModule(label)
                     setActiveSection(label === 'System settings' ? 'System Settings' : label)
+                    if (label === 'Reports') setActiveTopLink('Reports')
                   }}
                   aria-pressed={activeModule === label}
                 >

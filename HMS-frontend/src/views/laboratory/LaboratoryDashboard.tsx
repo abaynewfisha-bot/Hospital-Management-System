@@ -205,6 +205,7 @@ function LaboratoryDashboard({
   onAppointments,
   onMedicalRecords,
   onBilling,
+  onReports,
 }: {
   onBack: () => void
   onPharmacy: () => void
@@ -212,6 +213,7 @@ function LaboratoryDashboard({
   onAppointments: () => void
   onMedicalRecords: () => void
   onBilling: () => void
+  onReports: () => void
 }) {
   const [tests, setTests] = useState(initialTests)
   const [activeModule, setActiveModule] = useState('Lab Tests')
@@ -295,6 +297,10 @@ function LaboratoryDashboard({
     }
     if (label === 'Billing') {
       onBilling()
+      return
+    }
+    if (label === 'Reports') {
+      onReports()
       return
     }
     setActiveModule(label)

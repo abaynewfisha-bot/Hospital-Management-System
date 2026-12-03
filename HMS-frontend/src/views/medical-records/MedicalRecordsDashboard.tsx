@@ -12,6 +12,7 @@ import {
   CreditCard,
   Download,
   FilePlus2,
+  FileBarChart,
   FileText,
   FlaskConical,
   HeartPulse,
@@ -137,6 +138,7 @@ function MedicalRecordsDashboard({
   onPharmacy,
   onLaboratory,
   onBilling,
+  onReports,
 }: {
   onBack: () => void
   onPatients: () => void
@@ -144,6 +146,7 @@ function MedicalRecordsDashboard({
   onPharmacy: () => void
   onLaboratory: () => void
   onBilling: () => void
+  onReports: () => void
 }) {
   const [records, setRecords] = useState(initialRecords)
   const [activePage, setActivePage] = useState<MedicalPage>('Dashboard')
@@ -227,7 +230,7 @@ function MedicalRecordsDashboard({
     URL.revokeObjectURL(url)
   }
 
-  function navigate(module: MedicalPage | 'Logout' | 'Pharmacy' | 'Lab' | 'Billing') {
+  function navigate(module: MedicalPage | 'Logout' | 'Pharmacy' | 'Lab' | 'Billing' | 'Hospital Reports') {
     if (module === 'Logout') {
       onBack()
       return
@@ -250,6 +253,10 @@ function MedicalRecordsDashboard({
     }
     if (module === 'Billing') {
       onBilling()
+      return
+    }
+    if (module === 'Hospital Reports') {
+      onReports()
       return
     }
     setActivePage(module)
@@ -293,9 +300,10 @@ function MedicalRecordsDashboard({
               ['Pharmacy', Pill],
               ['Laboratory', FlaskConical],
               ['Billing', CreditCard],
+              ['Hospital Reports', FileBarChart],
             ].map(([label, icon]) => {
               const ModuleIcon = icon
-              return <button key={String(label)} onClick={() => navigate(label === 'Laboratory' ? 'Lab' : String(label) as MedicalPage | 'Billing')} className="flex h-8 items-center gap-3 rounded-md px-2.5 text-left text-[9px] text-white/70 hover:bg-white/10 hover:text-white"><ModuleIcon size={13} />{String(label)}</button>
+              return <button key={String(label)} onClick={() => navigate(label === 'Laboratory' ? 'Lab' : String(label) as MedicalPage | 'Billing' | 'Hospital Reports')} className="flex h-8 items-center gap-3 rounded-md px-2.5 text-left text-[9px] text-white/70 hover:bg-white/10 hover:text-white"><ModuleIcon size={13} />{String(label)}</button>
             })}
           </div>
         </div>
@@ -322,6 +330,7 @@ function MedicalRecordsDashboard({
         <button onClick={() => navigate('Pharmacy')} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] text-white/75"><Pill size={12} />Pharmacy</button>
         <button onClick={() => navigate('Lab')} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] text-white/75"><FlaskConical size={12} />Laboratory</button>
         <button onClick={() => navigate('Billing')} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] text-white/75"><CreditCard size={12} />Billing</button>
+        <button onClick={() => navigate('Hospital Reports')} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[9px] text-white/75"><FileBarChart size={12} />Reports</button>
       </nav>
 
       <main className="min-h-screen px-4 pb-8 pt-[126px] sm:px-6 lg:ml-[263px] lg:px-7 lg:pt-[82px]">
