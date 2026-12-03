@@ -28,6 +28,7 @@ import {
   Search,
   Settings,
   ShieldPlus,
+  Stethoscope,
   UserRound,
   UserRoundCheck,
   UserRoundPlus,
@@ -44,6 +45,7 @@ import ReportsDashboard from '../reports/ReportsDashboard'
 const ReceptionistDashboard = lazy(() => import('../receptionist/ReceptionistDashboard'))
 const PharmacyDashboard = lazy(() => import('../pharmacy/PharmacyDashboard'))
 const DoctorDashboard = lazy(() => import('../nurse/NurseDashboard'))
+const DoctorClinicalDashboard = lazy(() => import('../doctor/DoctorDashboard'))
 
 const admissions = [21, 29, 69, 61, 38, 64, 46, 25, 65, 67, 63, 53, 39, 21, 63, 41, 37, 20, 52, 61, 63, 43, 29, 58, 21, 50, 42, 44, 22, 56, 50]
 const appointmentTypes = [
@@ -59,6 +61,7 @@ const sidebarItems = [
   { label: 'Patients', icon: Users, color: 'text-emerald-400' },
   { label: 'Reception', icon: UserRoundPlus, color: 'text-sky-400' },
   { label: 'Users', icon: Users, color: 'text-emerald-400' },
+  { label: 'Doctor Dashboard', icon: Stethoscope, color: 'text-cyan-300' },
   { label: 'Doctors', icon: UserRoundCheck, color: 'text-blue-400' },
   { label: 'Staff', icon: UserRoundPlus, color: 'text-rose-400' },
   { label: 'Departments', icon: Building2, color: 'text-teal-400' },
@@ -558,6 +561,13 @@ function AdminDashboard() {
       </Suspense>
     )
   }
+  if (activeTopLink === 'Doctor Dashboard') {
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#f5f7fb] text-sm text-slate-500">Loading doctor dashboard...</div>}>
+        <DoctorClinicalDashboard onBack={() => setActiveTopLink('Admin')} />
+      </Suspense>
+    )
+  }
   if (activeTopLink === 'Pharmacy') {
     return (
       <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#f5f7fb] text-sm text-slate-500">Loading pharmacy workspace...</div>}>
@@ -691,6 +701,7 @@ function AdminDashboard() {
               onClick={() => {
                 setActiveSection(label)
                 if (label === 'Patients') setActiveTopLink('Patients')
+                if (label === 'Doctor Dashboard') setActiveTopLink('Doctor Dashboard')
                 if (label === 'Doctors') setActiveTopLink('Doctors')
                 if (label === 'Reception') setActiveTopLink('Reception')
                 if (label === 'Appointments') setActiveTopLink('Appointments')
