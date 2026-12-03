@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import PharmacyDashboard from '../pharmacy/PharmacyDashboard'
 import LaboratoryDashboard from '../laboratory/LaboratoryDashboard'
+import PatientManagement from '../patients/PatientManagement'
 
 const admissions = [21, 29, 69, 61, 38, 64, 46, 25, 65, 67, 63, 53, 39, 21, 63, 41, 37, 20, 52, 61, 63, 43, 29, 58, 21, 50, 42, 44, 22, 56, 50]
 const appointmentTypes = [
@@ -41,6 +42,7 @@ const appointmentTypes = [
 
 const sidebarItems = [
   { label: 'Overview', icon: Home, color: 'text-white' },
+  { label: 'Patients', icon: Users, color: 'text-emerald-400' },
   { label: 'Users', icon: Users, color: 'text-emerald-400' },
   { label: 'Staff', icon: UserRoundPlus, color: 'text-rose-400' },
   { label: 'Departments', icon: Building2, color: 'text-teal-400' },
@@ -158,19 +160,29 @@ function AppointmentChart() {
 function AdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [activeSection, setActiveSection] = useState('Overview')
-  const [activeTopLink, setActiveTopLink] = useState('Patients')
+  const [activeTopLink, setActiveTopLink] = useState('Admin')
   const [activeModule, setActiveModule] = useState('')
   const [search, setSearch] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
 
+  if (activeTopLink === 'Patients') {
+    return (
+      <PatientManagement
+        onBack={() => setActiveTopLink('Admin')}
+        onPharmacy={() => setActiveTopLink('Pharmacy')}
+        onLaboratory={() => setActiveTopLink('Lab')}
+      />
+    )
+  }
   if (activeTopLink === 'Pharmacy') {
-    return <PharmacyDashboard onBack={() => setActiveTopLink('Patients')} />
+    return <PharmacyDashboard onBack={() => setActiveTopLink('Admin')} />
   }
   if (activeTopLink === 'Lab') {
     return (
       <LaboratoryDashboard
-        onBack={() => setActiveTopLink('Patients')}
+        onBack={() => setActiveTopLink('Admin')}
         onPharmacy={() => setActiveTopLink('Pharmacy')}
+        onPatients={() => setActiveTopLink('Patients')}
       />
     )
   }
@@ -274,6 +286,7 @@ function AdminDashboard() {
               aria-label={label}
               onClick={() => {
                 setActiveSection(label)
+                if (label === 'Patients') setActiveTopLink('Patients')
                 if (label === 'Pharmacy') setActiveTopLink('Pharmacy')
                 if (label === 'Laboratory') setActiveTopLink('Lab')
               }}

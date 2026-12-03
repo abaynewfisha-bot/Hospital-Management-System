@@ -13,7 +13,6 @@ import {
   FileText,
   FlaskConical,
   Home,
-  Menu,
   Microscope,
   Pill,
   Plus,
@@ -201,9 +200,11 @@ function TestCard({
 function LaboratoryDashboard({
   onBack,
   onPharmacy,
+  onPatients,
 }: {
   onBack: () => void
   onPharmacy: () => void
+  onPatients: () => void
 }) {
   const [tests, setTests] = useState(initialTests)
   const [activeModule, setActiveModule] = useState('Lab Tests')
@@ -271,6 +272,10 @@ function LaboratoryDashboard({
     }
     if (label === 'Pharmacy') {
       onPharmacy()
+      return
+    }
+    if (label === 'Patients') {
+      onPatients()
       return
     }
     setActiveModule(label)
