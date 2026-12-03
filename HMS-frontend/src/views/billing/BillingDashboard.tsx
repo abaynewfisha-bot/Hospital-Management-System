@@ -21,6 +21,7 @@ import {
 
 type Payment = {
   id: string
+  claimId: string
   payer: string
   date: string
   type: 'EFT' | 'Check' | 'Credit Card'
@@ -32,21 +33,21 @@ type Payment = {
 }
 
 const initialPayments: Payment[] = [
-  { id: 'PAY-0526-001', payer: 'Medicaid', date: '2026-05-26', type: 'EFT', claims: 8, gross: 4125.5, adjustments: -245.3, status: 'Posted', remittance: 'ERA-20260526-01' },
-  { id: 'PAY-0525-001', payer: 'Medicaid', date: '2026-05-25', type: 'EFT', claims: 6, gross: 2895.6, adjustments: -120, status: 'Posted', remittance: 'ERA-20260525-02' },
-  { id: 'PAY-0524-001', payer: 'State Plan', date: '2026-05-24', type: 'Check', claims: 4, gross: 1250.75, adjustments: -95.75, status: 'Posted', remittance: 'CHK-840152' },
-  { id: 'PAY-0523-001', payer: 'Private Insurance', date: '2026-05-23', type: 'EFT', claims: 5, gross: 1987.2, adjustments: -180.35, status: 'Posted', remittance: 'ERA-20260523-01' },
-  { id: 'PAY-0522-001', payer: 'Other', date: '2026-05-22', type: 'Credit Card', claims: 2, gross: 455, adjustments: -45, status: 'Posted', remittance: 'CC-66201' },
-  { id: 'PAY-0521-001', payer: 'Medicaid', date: '2026-05-21', type: 'EFT', claims: 7, gross: 2604.1, adjustments: -145.25, status: 'Posted', remittance: 'ERA-20260521-03' },
-  { id: 'PAY-0520-001', payer: 'State Plan', date: '2026-05-20', type: 'Check', claims: 3, gross: 875.4, adjustments: -65.4, status: 'Pending', remittance: 'CHK-840097' },
-  { id: 'PAY-0519-001', payer: 'Medicaid', date: '2026-05-19', type: 'EFT', claims: 6, gross: 2806.3, adjustments: -170.15, status: 'Posted', remittance: 'ERA-20260519-02' },
-  { id: 'PAY-0518-001', payer: 'Private Insurance', date: '2026-05-18', type: 'EFT', claims: 4, gross: 1675.8, adjustments: -88.6, status: 'Posted', remittance: 'ERA-20260518-01' },
-  { id: 'PAY-0517-001', payer: 'Other', date: '2026-05-17', type: 'Credit Card', claims: 2, gross: 545, adjustments: -35, status: 'Pending', remittance: 'CC-66154' },
-  { id: 'PAY-0516-001', payer: 'Medicaid', date: '2026-05-16', type: 'EFT', claims: 5, gross: 2124.75, adjustments: -106.25, status: 'Posted', remittance: 'ERA-20260516-04' },
-  { id: 'PAY-0515-001', payer: 'State Plan', date: '2026-05-15', type: 'Check', claims: 3, gross: 1018.6, adjustments: -78.3, status: 'Posted', remittance: 'CHK-839944' },
-  { id: 'PAY-0514-001', payer: 'Medicaid', date: '2026-05-14', type: 'EFT', claims: 4, gross: 1760.2, adjustments: -95, status: 'Posted', remittance: 'ERA-20260514-01' },
-  { id: 'PAY-0513-001', payer: 'Private Insurance', date: '2026-05-13', type: 'EFT', claims: 3, gross: 1095.35, adjustments: -54.75, status: 'Pending', remittance: 'ERA-20260513-02' },
-  { id: 'PAY-0512-001', payer: 'Medicaid', date: '2026-05-12', type: 'EFT', claims: 5, gross: 2250, adjustments: -130, status: 'Posted', remittance: 'ERA-20260512-03' },
+  { id: 'PAY-0526-001', claimId: 'CLM-84526', payer: 'Medicaid', date: '2026-05-26', type: 'EFT', claims: 8, gross: 4125.5, adjustments: -245.3, status: 'Posted', remittance: 'ERA-20260526-01' },
+  { id: 'PAY-0525-001', claimId: 'CLM-84525', payer: 'Medicaid', date: '2026-05-25', type: 'EFT', claims: 6, gross: 2895.6, adjustments: -120, status: 'Posted', remittance: 'ERA-20260525-02' },
+  { id: 'PAY-0524-001', claimId: 'CLM-84524', payer: 'State Plan', date: '2026-05-24', type: 'Check', claims: 4, gross: 1250.75, adjustments: -95.75, status: 'Posted', remittance: 'CHK-840152' },
+  { id: 'PAY-0523-001', claimId: 'CLM-84523', payer: 'Private Insurance', date: '2026-05-23', type: 'EFT', claims: 5, gross: 1987.2, adjustments: -180.35, status: 'Posted', remittance: 'ERA-20260523-01' },
+  { id: 'PAY-0522-001', claimId: 'CLM-84522', payer: 'Other', date: '2026-05-22', type: 'Credit Card', claims: 2, gross: 455, adjustments: -45, status: 'Posted', remittance: 'CC-66201' },
+  { id: 'PAY-0521-001', claimId: 'CLM-84521', payer: 'Medicaid', date: '2026-05-21', type: 'EFT', claims: 7, gross: 2604.1, adjustments: -145.25, status: 'Posted', remittance: 'ERA-20260521-03' },
+  { id: 'PAY-0520-001', claimId: 'CLM-84520', payer: 'State Plan', date: '2026-05-20', type: 'Check', claims: 3, gross: 875.4, adjustments: -65.4, status: 'Pending', remittance: 'CHK-840097' },
+  { id: 'PAY-0519-001', claimId: 'CLM-84519', payer: 'Medicaid', date: '2026-05-19', type: 'EFT', claims: 6, gross: 2806.3, adjustments: -170.15, status: 'Posted', remittance: 'ERA-20260519-02' },
+  { id: 'PAY-0518-001', claimId: 'CLM-84518', payer: 'Private Insurance', date: '2026-05-18', type: 'EFT', claims: 4, gross: 1675.8, adjustments: -88.6, status: 'Posted', remittance: 'ERA-20260518-01' },
+  { id: 'PAY-0517-001', claimId: 'CLM-84517', payer: 'Other', date: '2026-05-17', type: 'Credit Card', claims: 2, gross: 545, adjustments: -35, status: 'Pending', remittance: 'CC-66154' },
+  { id: 'PAY-0516-001', claimId: 'CLM-84516', payer: 'Medicaid', date: '2026-05-16', type: 'EFT', claims: 5, gross: 2124.75, adjustments: -106.25, status: 'Posted', remittance: 'ERA-20260516-04' },
+  { id: 'PAY-0515-001', claimId: 'CLM-84515', payer: 'State Plan', date: '2026-05-15', type: 'Check', claims: 3, gross: 1018.6, adjustments: -78.3, status: 'Posted', remittance: 'CHK-839944' },
+  { id: 'PAY-0514-001', claimId: 'CLM-84514', payer: 'Medicaid', date: '2026-05-14', type: 'EFT', claims: 4, gross: 1760.2, adjustments: -95, status: 'Posted', remittance: 'ERA-20260514-01' },
+  { id: 'PAY-0513-001', claimId: 'CLM-84513', payer: 'Private Insurance', date: '2026-05-13', type: 'EFT', claims: 3, gross: 1095.35, adjustments: -54.75, status: 'Pending', remittance: 'ERA-20260513-02' },
+  { id: 'PAY-0512-001', claimId: 'CLM-84512', payer: 'Medicaid', date: '2026-05-12', type: 'EFT', claims: 5, gross: 2250, adjustments: -130, status: 'Posted', remittance: 'ERA-20260512-03' },
 ]
 
 const payerSummary = [
@@ -64,9 +65,10 @@ function formatDate(date: string) {
 
 function downloadCsv(payments: Payment[]) {
   const rows = [
-    ['Payment ID', 'Payer', 'Payment Date', 'Payment Type', 'Claims', 'Gross Amount', 'Adjustments', 'Net Amount', 'Status', 'Remittance'],
+    ['Payment ID', 'Claim ID', 'Payer', 'Payment Date', 'Payment Type', 'Claims', 'Gross Amount', 'Adjustments', 'Net Amount', 'Status', 'Remittance'],
     ...payments.map((payment) => [
       payment.id,
+      payment.claimId,
       payment.payer,
       payment.date,
       payment.type,
@@ -94,7 +96,7 @@ function printReceipt(payment: Payment) {
     return
   }
   const net = money.format(payment.gross + payment.adjustments)
-  receiptWindow.document.write(`<!doctype html><html><head><title>Receipt ${payment.id}</title><style>body{font-family:Arial,sans-serif;max-width:560px;margin:48px auto;padding:24px;color:#17233c}h1{font-size:22px}p{display:flex;justify-content:space-between;border-bottom:1px solid #e5e7eb;padding:10px 0}.total{font-weight:bold;font-size:18px}</style></head><body><h1>True Care System</h1><p>Payment receipt</p><p><span>Payment ID</span><strong>${payment.id}</strong></p><p><span>Payer</span><strong>${payment.payer}</strong></p><p><span>Payment date</span><strong>${formatDate(payment.date)}</strong></p><p><span>Payment type</span><strong>${payment.type}</strong></p><p><span>Claims</span><strong>${payment.claims}</strong></p><p><span>Gross amount</span><strong>${money.format(payment.gross)}</strong></p><p><span>Adjustments</span><strong>${money.format(payment.adjustments)}</strong></p><p class="total"><span>Net amount</span><strong>${net}</strong></p><p><span>Remittance</span><strong>${payment.remittance}</strong></p><script>window.onload=()=>window.print()</script></body></html>`)
+  receiptWindow.document.write(`<!doctype html><html><head><title>Receipt ${payment.id}</title></head><body><main><h1>True Care System</h1><h2>Payment receipt</h2><hr><dl><dt>Payment ID</dt><dd>${payment.id}</dd><dt>Claim ID</dt><dd>${payment.claimId}</dd><dt>Payer</dt><dd>${payment.payer}</dd><dt>Payment date</dt><dd>${formatDate(payment.date)}</dd><dt>Payment type</dt><dd>${payment.type}</dd><dt>Claims</dt><dd>${payment.claims}</dd><dt>Gross amount</dt><dd>${money.format(payment.gross)}</dd><dt>Adjustments</dt><dd>${money.format(payment.adjustments)}</dd><dt>Net amount</dt><dd><strong>${net}</strong></dd><dt>Remittance</dt><dd>${payment.remittance}</dd></dl><hr><p>Thank you. Keep this receipt for your records.</p></main><script>window.onload=()=>window.print()</script></body></html>`)
   receiptWindow.document.close()
 }
 
@@ -205,7 +207,7 @@ function BillingDashboard({
   const pageSize = 5
 
   const filteredPayments = useMemo(() => payments.filter((payment) => {
-    const matchesSearch = `${payment.id} ${payment.payer} ${payment.remittance}`.toLowerCase().includes(search.toLowerCase())
+    const matchesSearch = `${payment.id} ${payment.claimId} ${payment.payer} ${payment.remittance}`.toLowerCase().includes(search.toLowerCase())
     const matchesDate = (!startDate || payment.date >= startDate) && (!endDate || payment.date <= endDate)
     const matchesPayer = payer === 'All Payers' || payment.payer === payer
     const matchesType = paymentType === 'All Payment Types' || payment.type === paymentType
@@ -403,6 +405,7 @@ function BillingDashboard({
             </div>
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[10px]">
               <div><dt className="text-[#758096]">Payer</dt><dd className="mb-0 mt-0.5 font-semibold text-[#29354d]">{selectedPayment.payer}</dd></div>
+              <div><dt className="text-[#758096]">Claim ID</dt><dd className="mb-0 mt-0.5 font-semibold text-[#29354d]">{selectedPayment.claimId}</dd></div>
               <div><dt className="text-[#758096]">Date</dt><dd className="mb-0 mt-0.5 font-semibold text-[#29354d]">{formatDate(selectedPayment.date)}</dd></div>
               <div><dt className="text-[#758096]">Payment type</dt><dd className="mb-0 mt-0.5 font-semibold text-[#29354d]">{selectedPayment.type}</dd></div>
               <div><dt className="text-[#758096]">Claims</dt><dd className="mb-0 mt-0.5 font-semibold text-[#29354d]">{selectedPayment.claims}</dd></div>
