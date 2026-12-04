@@ -8,7 +8,7 @@ async function seedInitialAdmin(): Promise<void> {
   const password = requiredText(process.env.INITIAL_ADMIN_PASSWORD, 'INITIAL_ADMIN_PASSWORD', 200)
   const firstName = requiredText(process.env.INITIAL_ADMIN_FIRST_NAME, 'INITIAL_ADMIN_FIRST_NAME', 100)
   const lastName = requiredText(process.env.INITIAL_ADMIN_LAST_NAME, 'INITIAL_ADMIN_LAST_NAME', 100)
-  if (password.length < 12) throw new Error('INITIAL_ADMIN_PASSWORD must contain at least 12 characters.')
+  if (password.length < 4) throw new Error('INITIAL_ADMIN_PASSWORD must contain at least 4 characters.')
 
   const existing = await pool.query('SELECT id FROM users WHERE LOWER(email)=LOWER($1)', [email])
   if (existing.rowCount) {
