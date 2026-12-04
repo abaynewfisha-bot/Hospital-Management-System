@@ -53,10 +53,19 @@ export interface LabOrder {
   status: 'requested' | 'collected' | 'in_progress' | 'completed' | 'cancelled'
   priority: 'routine' | 'urgent'
   requestedAt: string
+  collectedAt?: string | null
   patientNumber?: string
   patientFirstName?: string
   patientLastName?: string
   doctorFirstName?: string
   doctorLastName?: string
   testCount?: number
+  items?: Array<{
+    id: number
+    testName: string
+    category: string
+    status: string
+    resultValue?: string | null
+    referenceRange?: string | null
+  }>
 }

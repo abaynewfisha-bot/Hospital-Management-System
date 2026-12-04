@@ -61,6 +61,23 @@ const weeklyAppointments = [
 ]
 const departmentBarWidths = ['w-0', 'w-1/4', 'w-2/4', 'w-3/4', 'w-full']
 
+function toDoctor(row: ApiDoctor): Doctor {
+  return {
+    id: row.doctorCode,
+    recordId: row.id,
+    name: `Dr. ${row.firstName} ${row.lastName}`,
+    email: row.email,
+    phone: row.phone ?? '',
+    gender: row.gender.replaceAll('_', ' '),
+    specialization: row.specialization,
+    department: row.departmentName,
+    qualification: row.qualification,
+    licenseNumber: row.licenseNumber,
+    experience: row.experienceYears,
+    status: row.availability === 'available' ? 'Available' : 'Unavailable',
+  }
+}
+
 function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: () => void }) {
   const [doctors, setDoctors] = useState(initialDoctors)
   const [search, setSearch] = useState('')
@@ -75,22 +92,14 @@ function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: (
   const [formError, setFormError] = useState('')
   const [apiError, setApiError] = useState('')
 
-  function toDoctor(row: ApiDoctor): Doctor {
-    return {
-      id: row.doctorCode,
-      recordId: row.id,
-      name: `Dr. ${row.firstName} ${row.lastName}`,
-      email: row.email,
-      phone: row.phone ?? '',
-      gender: row.gender.replaceAll('_', ' '),
-      specialization: row.specialization,
-      department: row.departmentName,
-      qualification: row.qualification,
-      licenseNumber: row.licenseNumber,
-      experience: row.experienceYears,
-      status: row.availability === 'available' ? 'Available' : 'Unavailable',
-    }
-  }
+  useEffect(() => {
+    doctorService.list()
+      .then((rows) => {
+        setDoctors(rows.map(toDoctor))
+        setApiError('')
+      })
+      .catch((error: unknown) => setApiError(error instanceof Error ? error.message : 'Could not load doctor records.'))
+  }, [])
 
   async function loadDoctors() {
     try {
@@ -99,12 +108,9 @@ function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: (
       setApiError('')
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'Could not load doctor records.')
+      throw error
     }
   }
-
-  useEffect(() => {
-    void loadDoctors()
-  }, [])
 
   const filteredDoctors = doctors.filter((doctor) => {
     const text = `${doctor.id} ${doctor.name} ${doctor.specialization} ${doctor.department} ${doctor.phone}`.toLowerCase()

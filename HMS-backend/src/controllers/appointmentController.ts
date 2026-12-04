@@ -125,6 +125,12 @@ export const updateAppointmentStatus = asyncHandler(async (request: Request, res
   const id = numericId(request.params.id)
   const body = bodyObject(request.body)
   const status = appointmentStatus(body.status)
+  if (request.user?.role === 'doctor') {
+    const doctorId = await doctorIdForRequest(request)
+    const appointment = await pool.query('SELECT doctor_id FROM appointments WHERE id=$1', [id])
+    if (!appointment.rowCount) throw new HttpError(404, 'Appointment not found.')
+    if (Number(appointment.rows[0].doctor_id) !== doctorId) throw new HttpError(403, 'You can only update your own appointments.')
+  }
   if (status === 'cancelled') {
     const reason = optionalText(body.cancellationReason, 'cancellationReason', 1000)
     const result = await pool.query(
@@ -159,7 +165,9 @@ export const rescheduleAppointment = asyncHandler(async (request: Request, respo
     )
     if (!current.rowCount) throw new HttpError(404, 'Active appointment not found.')
     const appointment = current.rows[0]
-    if (request.user?.role === 'doctor') await doctorIdForRequest(request, appointment.doctor_id)
+    if (request.user?.role === 'doctor' && await doctorIdForRequest(request) !== Number(appointment.doctor_id)) {
+      throw new HttpError(403, 'You can only reschedule your own appointments.')
+    }
     const duration = Number(body.durationMinutes ?? appointment.duration_minutes)
     if (!Number.isInteger(duration) || duration < 5 || duration > 480) {
       throw new HttpError(400, 'durationMinutes must be between 5 and 480.')

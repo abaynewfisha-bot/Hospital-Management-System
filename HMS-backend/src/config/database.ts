@@ -1,46 +1,39 @@
-import { Pool, PoolConfig } from "pg";
 import dotenv from "dotenv";
+import { Pool, PoolConfig } from "pg";
 
 dotenv.config();
 
 const getPoolConfig = (): PoolConfig => {
-  if (process.env.DATABASE_URL) {
+  const {
+    DATABASE_URL,
+    DB_HOST,
+    DB_PORT,
+    DB_NAME,
+    DB_USER,
+    DB_PASSWORD,
+  } = process.env;
+
+  if (DATABASE_URL) {
     return {
-      connectionString: process.env.DATABASE_URL,
-      ssl:
-        process.env.NODE_ENV === "production"
-          ? { rejectUnauthorized: true }
-          : undefined,
+      connectionString: DATABASE_URL,
     };
   }
 
-  if (
-    process.env.DB_HOST &&
-    process.env.DB_USER &&
-    process.env.DB_NAME
-  ) {
-    return {
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT) || 5432,
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME,
-    };
+  if (!DB_HOST || !DB_USER || !DB_NAME) {
+    throw new Error(
+      "Configure DATABASE_URL or DB_HOST, DB_USER, and DB_NAME in .env"
+    );
   }
 
-  throw new Error(
-    "Configure DATABASE_URL or DB_HOST, DB_USER, and DB_NAME in .env"
-  );
+  return {
+    host: DB_HOST,
+    port: Number(DB_PORT || 5432),
+    database: DB_NAME,
+    user: DB_USER,
+    password: DB_PASSWORD,
+  };
 };
 
 export const pool = new Pool(getPoolConfig());
-
-pool.on("connect", () => {
-  console.log("PostgreSQL connected successfully!");
-});
-
-pool.on("error", (error) => {
-  console.error("PostgreSQL connection error:", error);
-});
 
 export default pool;

@@ -11,23 +11,23 @@ import PharmacyDashboard from './views/pharmacy/PharmacyDashboard'
 import ReceptionistDashboard from './views/receptionist/ReceptionistDashboard'
 import ReportsDashboard from './views/reports/ReportsDashboard'
 import type { User } from './models/user'
-import { accessTokenKey, ApiError } from './services/api'
+import { accessTokenKey, ApiError, isLocalDemoMode } from './services/api'
 import { getCurrentUser } from './services/authService'
 
 type Workspace = 'home' | 'patients' | 'appointments' | 'pharmacy' | 'laboratory' | 'medicalRecords' | 'billing' | 'reports'
 
 function App() {
-  const [user, setUser] = useState<User | null>(null)
-  const [checkingSession, setCheckingSession] = useState(true)
+  const [user, setUser] = useState<User | null>(() => isLocalDemoMode
+    ? { id: 0, email: 'demo.admin@local.invalid', role: 'admin', firstName: 'Demo', lastName: 'Administrator', phone: null }
+    : null)
+  const [checkingSession, setCheckingSession] = useState(() => !isLocalDemoMode && Boolean(window.localStorage.getItem(accessTokenKey)))
   const [sessionError, setSessionError] = useState('')
   const [workspace, setWorkspace] = useState<Workspace>('home')
 
   useEffect(() => {
+    if (isLocalDemoMode) return
     const token = window.localStorage.getItem(accessTokenKey)
-    if (!token) {
-      setCheckingSession(false)
-      return
-    }
+    if (!token) return
     getCurrentUser()
       .then(setUser)
       .catch((error: unknown) => {
@@ -71,27 +71,30 @@ function App() {
   const toMedicalRecords = () => setWorkspace('medicalRecords')
   const toBilling = () => setWorkspace('billing')
   const toReports = () => setWorkspace('reports')
+  const demoNotice = isLocalDemoMode
+    ? <div className="fixed inset-x-0 top-0 z-[100] bg-amber-500 px-3 py-1.5 text-center text-[10px] font-semibold text-amber-950">LOCAL DEMO MODE · Sample data only · Backend access disabled</div>
+    : null
 
   if (workspace === 'patients') {
-    return <PatientManagement onBack={returnHome} onPharmacy={toPharmacy} onLaboratory={toLaboratory} onAppointments={toAppointments} onMedicalRecords={toMedicalRecords} onBilling={toBilling} onReports={toReports} />
+    return <>{demoNotice}<PatientManagement onBack={returnHome} onPharmacy={toPharmacy} onLaboratory={toLaboratory} onAppointments={toAppointments} onMedicalRecords={toMedicalRecords} onBilling={toBilling} onReports={toReports} /></>
   }
   if (workspace === 'appointments') {
-    return <AppointmentManagement onBack={returnHome} onPatients={toPatients} onPharmacy={toPharmacy} onLaboratory={toLaboratory} onMedicalRecords={toMedicalRecords} onBilling={toBilling} onReports={toReports} />
+    return <>{demoNotice}<AppointmentManagement onBack={returnHome} onPatients={toPatients} onPharmacy={toPharmacy} onLaboratory={toLaboratory} onMedicalRecords={toMedicalRecords} onBilling={toBilling} onReports={toReports} /></>
   }
-  if (workspace === 'pharmacy') return <PharmacyDashboard onBack={returnHome} onBilling={toBilling} onReports={toReports} />
+  if (workspace === 'pharmacy') return <>{demoNotice}<PharmacyDashboard onBack={returnHome} onBilling={toBilling} onReports={toReports} /></>
   if (workspace === 'laboratory') {
-    return <LaboratoryDashboard onBack={returnHome} onPharmacy={toPharmacy} onPatients={toPatients} onAppointments={toAppointments} onMedicalRecords={toMedicalRecords} onBilling={toBilling} onReports={toReports} />
+    return <>{demoNotice}<LaboratoryDashboard onBack={returnHome} onPharmacy={toPharmacy} onPatients={toPatients} onAppointments={toAppointments} onMedicalRecords={toMedicalRecords} onBilling={toBilling} onReports={toReports} /></>
   }
   if (workspace === 'medicalRecords') {
-    return <MedicalRecordsDashboard onBack={returnHome} onPatients={toPatients} onAppointments={toAppointments} onPharmacy={toPharmacy} onLaboratory={toLaboratory} onBilling={toBilling} onReports={toReports} />
+    return <>{demoNotice}<MedicalRecordsDashboard onBack={returnHome} onPatients={toPatients} onAppointments={toAppointments} onPharmacy={toPharmacy} onLaboratory={toLaboratory} onBilling={toBilling} onReports={toReports} /></>
   }
   if (workspace === 'billing') {
-    return <BillingDashboard onBack={returnHome} onPatients={toPatients} onAppointments={toAppointments} onPharmacy={toPharmacy} onLaboratory={toLaboratory} onMedicalRecords={toMedicalRecords} onReports={toReports} />
+    return <>{demoNotice}<BillingDashboard onBack={returnHome} onPatients={toPatients} onAppointments={toAppointments} onPharmacy={toPharmacy} onLaboratory={toLaboratory} onMedicalRecords={toMedicalRecords} onReports={toReports} /></>
   }
   if (workspace === 'reports') {
-    return <ReportsDashboard onBack={returnHome} onPatients={toPatients} onAppointments={toAppointments} onBilling={toBilling} onMedicalRecords={toMedicalRecords} onLaboratory={toLaboratory} onPharmacy={toPharmacy} onStaff={returnHome} />
+    return <>{demoNotice}<ReportsDashboard onBack={returnHome} onPatients={toPatients} onAppointments={toAppointments} onBilling={toBilling} onMedicalRecords={toMedicalRecords} onLaboratory={toLaboratory} onPharmacy={toPharmacy} onStaff={returnHome} /></>
   }
-  return home()
+  return <>{demoNotice}{home()}</>
 }
 
 export default App

@@ -268,6 +268,8 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
   const [medicines, setMedicines] = useState(initialMedicines)
   const [prescriptionRows, setPrescriptionRows] = useState(initialPrescriptions)
   const [purchaseRows, setPurchaseRows] = useState(initialPurchases)
+  const [salesRows, setSalesRows] = useState(salesRecords)
+  const [supplierRows, setSupplierRows] = useState<Array<{ name: string; contact: string; products: number; lastOrder: string; status: string }>>(suppliers)
   const [query, setQuery] = useState('')
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [notice, setNotice] = useState('')
@@ -285,7 +287,8 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
       pharmacyService.prescriptions({ limit: 100 }),
       pharmacyService.purchases({ limit: 100 }),
       pharmacyService.sales({ limit: 100 }),
-    ]).then(([medicineRows, prescriptionResults, purchaseResults, salesResults]) => {
+      pharmacyService.suppliers(),
+    ]).then(([medicineRows, prescriptionResults, purchaseResults, salesResults, supplierResults]) => {
       setMedicines(medicineRows.map(mapMedicine))
       setPrescriptionRows(prescriptionResults.map(mapPrescription))
       setPurchaseRows(purchaseResults.map((order) => ({
@@ -295,6 +298,21 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
         amount: `Rs ${Number(order.totalAmount ?? 0).toLocaleString()}`,
         expected: order.expectedAt ? new Date(String(order.expectedAt)).toLocaleDateString() : '—',
         status: String(order.status ?? 'pending').replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      })))
+      setSalesRows(salesResults.map((sale) => ({
+        id: String(sale.saleNumber ?? sale.id),
+        customer: String(sale.customerName ?? (`${sale.patientFirstName ?? ''} ${sale.patientLastName ?? ''}`.trim() || 'Walk-in customer')),
+        items: Number(sale.itemCount ?? 0),
+        total: `Rs ${Number(sale.totalAmount ?? 0).toLocaleString()}`,
+        time: sale.soldAt ? new Date(String(sale.soldAt)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—',
+        payment: sale.status === 'completed' ? 'Paid' : 'Pending',
+      })))
+      setSupplierRows(supplierResults.map((supplier) => ({
+        name: String(supplier.name),
+        contact: String(supplier.email ?? supplier.phone ?? '—'),
+        products: 0,
+        lastOrder: '—',
+        status: String(supplier.status ?? 'active').replace(/\b\w/g, (letter) => letter.toUpperCase()),
       })))
       if (salesResults.length) {
         setNotice(`${medicineRows.length} medicines and ${prescriptionResults.length} prescriptions loaded from the hospital API.`)
@@ -342,10 +360,15 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
 
   async function dispensePrescription(id: string) {
     const prescription = prescriptionRows.find((row) => row.id === id)
-    if (!prescription?.recordId) return
+    if (!prescription?.recordId) {
+      setNotice('Live prescription data is required before dispensing.')
+      return
+    }
     try {
       await pharmacyService.dispense(prescription.recordId)
       setPrescriptionRows((current) => current.map((row) => row.id === id ? { ...row, status: 'Dispensed' } : row))
+      const currentMedicines = await pharmacyService.medicines({ limit: 100 })
+      setMedicines(currentMedicines.map(mapMedicine))
       setSelectedPrescription('')
       setNotice(`${id} dispensed and inventory updated.`)
       window.setTimeout(() => setNotice(''), 3500)
@@ -579,7 +602,7 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
                   <thead><tr className="border-y border-[#e8eeeb] bg-[#fafcfb] text-[9px] font-semibold uppercase tracking-wide text-[#91a099]">
                     <th className="px-4 py-3">Invoice</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Items</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Time</th><th className="px-4 py-3">Payment</th>
                   </tr></thead>
-                  <tbody>{salesRecords.map((sale) => (
+                  <tbody>{salesRows.map((sale) => (
                     <tr className="border-b border-[#f0f3f1] last:border-0" key={sale.id}>
                       <td className="px-4 py-3 text-[10px] font-semibold text-[#365347]">{sale.id}</td>
                       <td className="px-4 py-3 text-[10px] text-[#53665c]">{sale.customer}</td>
@@ -605,7 +628,7 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
                   <thead><tr className="border-y border-[#e8eeeb] bg-[#fafcfb] text-[9px] font-semibold uppercase tracking-wide text-[#91a099]">
                     <th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Products</th><th className="px-4 py-3">Last order</th><th className="px-4 py-3">Status</th>
                   </tr></thead>
-                  <tbody>{suppliers.map((supplier) => (
+                  <tbody>{supplierRows.map((supplier) => (
                     <tr className="border-b border-[#f0f3f1] last:border-0" key={supplier.name}>
                       <td className="px-4 py-3"><span className="flex items-center gap-2 text-[10px] font-semibold text-[#405149]"><span className="grid size-7 place-items-center rounded-lg bg-[#e8f4ec] text-[#238255]"><Store size={13} /></span>{supplier.name}</span></td>
                       <td className="px-4 py-3 text-[10px] text-[#66756f]">{supplier.contact}</td>

@@ -99,6 +99,23 @@ type Nurse = {
   experience: string
 }
 
+function toNurse(row: ApiNurse): Nurse {
+  const shift = row.shiftPeriod === 'night' ? 'Night shift' : row.shiftPeriod === 'evening' ? 'Evening shift' : 'Day shift'
+  const availability = row.availability === 'on_leave' ? 'On leave' : row.availability === 'off_duty' ? 'Off duty' : 'Available'
+  return {
+    id: row.nurseCode,
+    recordId: row.id,
+    name: `${row.firstName} ${row.lastName}`,
+    email: row.email,
+    phone: row.phone ?? '',
+    department: row.departmentName,
+    qualifications: row.qualifications,
+    shift,
+    availability,
+    experience: `${row.experienceYears} years`,
+  }
+}
+
 const nurseDepartments = ['Emergency', 'Cardiology', 'Pediatrics', 'Surgery', 'Maternity', 'Intensive Care']
 const initialNurses: Nurse[] = [
   { id: 'NS-1042', name: 'Sarah Johnson', email: 'sarah.johnson@astrocare.example', phone: '+1 (555) 014-2042', department: 'Emergency', qualifications: ['RN', 'BLS'], shift: 'Day shift', availability: 'Available', experience: '6 years' },
@@ -212,23 +229,6 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
   const [formOpen, setFormOpen] = useState(false)
   const [formError, setFormError] = useState('')
 
-  function toNurse(row: ApiNurse): Nurse {
-    const shift = row.shiftPeriod === 'night' ? 'Night shift' : row.shiftPeriod === 'evening' ? 'Evening shift' : 'Day shift'
-    const availability = row.availability === 'on_leave' ? 'On leave' : row.availability === 'off_duty' ? 'Off duty' : 'Available'
-    return {
-      id: row.nurseCode,
-      recordId: row.id,
-      name: `${row.firstName} ${row.lastName}`,
-      email: row.email,
-      phone: row.phone ?? '',
-      department: row.departmentName,
-      qualifications: row.qualifications,
-      shift,
-      availability,
-      experience: `${row.experienceYears} years`,
-    }
-  }
-
   useEffect(() => {
     nurseService.list({ limit: 100 })
       .then((rows) => setNurses(rows.map(toNurse)))
@@ -247,7 +247,10 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
 
   async function updateNurse(nurseId: string, updates: Partial<Nurse>) {
     const currentNurse = nurses.find((nurse) => nurse.id === nurseId)
-    if (!currentNurse?.recordId) return
+    if (!currentNurse?.recordId) {
+      setFormError('Live nurse data is required before updating this record.')
+      return
+    }
     try {
       await nurseService.update(currentNurse.recordId, {
         department: updates.department ?? currentNurse.department,

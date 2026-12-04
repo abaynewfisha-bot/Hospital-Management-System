@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -23,10 +23,18 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import { laboratoryService } from '../../services/pharmacyService'
+import { patientService } from '../../services/patientService'
+import { doctorService } from '../../services/doctorService'
+import type { LabOrder as ApiLabOrder } from '../../models/pharmacy'
+import type { Patient } from '../../models/patient'
+import type { Doctor } from '../../models/doctor'
 
 type TestStatus = 'Pending' | 'In progress' | 'Completed'
 type LabTest = {
   id: string
+  itemId?: number
+  orderId?: number
   name: string
   patient: string
   patientId: string
@@ -38,6 +46,31 @@ type LabTest = {
   priority: 'Urgent' | 'Routine'
   result: string
   referenceRange: string
+}
+
+function mapOrders(orders: ApiLabOrder[]): LabTest[] {
+  return orders.flatMap((order) => {
+    if (order.status === 'cancelled') return []
+    const orderStatus: TestStatus = order.status === 'completed'
+      ? 'Completed'
+      : ['collected', 'in_progress'].includes(order.status) ? 'In progress' : 'Pending'
+    return (order.items ?? []).map((item) => ({
+      id: String(item.id),
+      itemId: item.id,
+      orderId: order.id,
+      name: item.testName,
+      patient: `${order.patientFirstName ?? ''} ${order.patientLastName ?? ''}`.trim() || 'Patient',
+      patientId: order.patientNumber ?? String(order.patientId),
+      testType: item.category,
+      orderedBy: `${order.doctorFirstName ?? ''} ${order.doctorLastName ?? ''}`.trim() || 'Doctor',
+      orderedDate: order.requestedAt.slice(0, 10),
+      sampleDate: order.collectedAt?.slice(0, 10) ?? order.requestedAt.slice(0, 10),
+      status: item.status === 'completed' ? 'Completed' : orderStatus,
+      priority: order.priority === 'urgent' ? 'Urgent' : 'Routine',
+      result: item.resultValue ?? '',
+      referenceRange: item.referenceRange ?? '',
+    }))
+  })
 }
 type LabModal =
   | { kind: 'order' }
@@ -223,6 +256,17 @@ function LaboratoryDashboard({
   const [typeFilter, setTypeFilter] = useState('All Types')
   const [urgentOnly, setUrgentOnly] = useState(false)
   const [modal, setModal] = useState<LabModal>(null)
+  const [apiError, setApiError] = useState('')
+
+  useEffect(() => {
+    laboratoryService.orders({ limit: 100 })
+      .then((orders) => Promise.all(orders.map((order) => laboratoryService.order(order.id))))
+      .then((orders) => {
+        setTests(mapOrders(orders))
+        setApiError('')
+      })
+      .catch((error: unknown) => setApiError(error instanceof Error ? error.message : 'Could not load laboratory orders.'))
+  }, [])
 
   const filteredTests = useMemo(() => tests.filter((test) => {
     const matchesText = `${test.name} ${test.patient} ${test.patientId} ${test.orderedBy}`.toLowerCase().includes(query.toLowerCase())
@@ -239,39 +283,77 @@ function LaboratoryDashboard({
   const completedTests = tests.filter((test) => test.status === 'Completed').length
   const urgentTests = tests.filter((test) => test.priority === 'Urgent').length
 
-  function orderTest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    const newTest: LabTest = {
-      id: `LAB-${Date.now().toString().slice(-5)}`,
-      name: String(formData.get('testName')),
-      patient: String(formData.get('patient')),
-      patientId: String(formData.get('patientId')),
-      testType: String(formData.get('testType')),
-      orderedBy: String(formData.get('orderedBy')),
-      orderedDate: new Date().toISOString().slice(0, 10),
-      sampleDate: String(formData.get('sampleDate')),
-      status: 'Pending',
-      priority: formData.get('priority') === 'Urgent' ? 'Urgent' : 'Routine',
-      result: '',
-      referenceRange: '',
-    }
-    setTests((current) => [newTest, ...current])
-    setModal(null)
+  async function refreshOrders() {
+    const orders = await laboratoryService.orders({ limit: 100 })
+    const details = await Promise.all(orders.map((order) => laboratoryService.order(order.id)))
+    setTests(mapOrders(details))
   }
 
-  function submitResults(event: FormEvent<HTMLFormElement>, testId: string) {
+  async function orderTest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
-    setTests((current) => current.map((test) => test.id === testId
-      ? {
-          ...test,
-          status: 'Completed',
-          result: String(formData.get('result')),
-          referenceRange: String(formData.get('referenceRange')),
-        }
-      : test))
-    setModal(null)
+    try {
+      const patientInput = String(formData.get('patientId')).trim()
+      const doctorInput = String(formData.get('orderedBy')).trim().replace(/^Dr\.\s*/i, '')
+      const testName = String(formData.get('testName')).trim()
+      const [patients, doctors, availableTests] = await Promise.all([
+        patientService.list({ search: patientInput, limit: 100 }),
+        doctorService.list({ search: doctorInput, limit: 100 }),
+        laboratoryService.tests({ search: testName }),
+      ])
+      const patient = patients.find((row: Patient) => row.patientNumber.toLowerCase() === patientInput.toLowerCase() || String(row.id) === patientInput)
+      const doctor = doctors.find((row: Doctor) => `${row.firstName} ${row.lastName}`.toLowerCase() === doctorInput.toLowerCase())
+      const test = availableTests.find((row) => row.name.toLowerCase() === testName.toLowerCase())
+      if (!patient) throw new Error('Patient was not found. Use the patient number or database ID.')
+      if (!doctor) throw new Error('Doctor was not found in the staff directory.')
+      if (!test) throw new Error('Test was not found in the laboratory catalog.')
+      await laboratoryService.createOrder({
+        patientId: patient.id,
+        doctorId: doctor.id,
+        testIds: [test.id],
+        priority: formData.get('priority') === 'Urgent' ? 'urgent' : 'routine',
+      })
+      await refreshOrders()
+      setApiError('')
+      setModal(null)
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not create laboratory order.')
+    }
+  }
+
+  async function submitResults(event: FormEvent<HTMLFormElement>, testId: string) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const test = tests.find((row) => row.id === testId)
+    if (!test?.itemId) {
+      setApiError('Live laboratory order data is required before entering results.')
+      return
+    }
+    try {
+      await laboratoryService.submitResult(test.itemId, {
+        resultValue: String(formData.get('result')),
+        referenceRange: String(formData.get('referenceRange')),
+      })
+      await refreshOrders()
+      setApiError('')
+      setModal(null)
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not save laboratory results.')
+    }
+  }
+
+  async function changeOrderStatus(test: LabTest, status: ApiLabOrder['status']) {
+    if (!test.orderId) {
+      setApiError('Live laboratory order data is required before changing its status.')
+      return
+    }
+    try {
+      await laboratoryService.changeStatus(test.orderId, status)
+      await refreshOrders()
+      setApiError('')
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not update laboratory order.')
+    }
   }
 
   function activateNavigation(label: string) {
@@ -359,6 +441,7 @@ function LaboratoryDashboard({
       </nav>
 
       <main className="mx-auto max-w-[1600px] px-4 pb-8 pt-5 sm:px-6 lg:ml-[208px] lg:px-5 xl:px-7">
+        {apiError && <p role="alert" className="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[9px] text-rose-700">{apiError}</p>}
         {activeModule === 'Lab Tests' ? (
           <>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -416,8 +499,8 @@ function LaboratoryDashboard({
                         test={test}
                         onDetails={() => setModal({ kind: 'details', test })}
                         onResults={() => setModal({ kind: 'result', test })}
-                        onCollect={() => setTests((current) => current.map((row) => row.id === test.id ? { ...row, status: 'In progress' } : row))}
-                        onDelete={() => setTests((current) => current.filter((row) => row.id !== test.id))}
+                        onCollect={() => void changeOrderStatus(test, 'collected')}
+                        onDelete={() => void changeOrderStatus(test, 'cancelled')}
                       />
                     : <article key={test.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e4e8eb] bg-white p-3.5 sm:p-4">
                         <div className="min-w-0">

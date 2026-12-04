@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -29,6 +29,11 @@ import {
   Video,
   X,
 } from 'lucide-react'
+import { patientService } from '../../services/patientService'
+import { medicalRecordService } from '../../services/medicalRecordService'
+import { pharmacyService } from '../../services/pharmacyService'
+import type { Patient } from '../../models/patient'
+import type { MedicalRecord as ApiMedicalRecord, PatientVitals } from '../../models/clinical'
 
 type VitalEntry = {
   date: string
@@ -40,6 +45,8 @@ type VitalEntry = {
 
 type MedicalRecord = {
   id: string
+  patientNumber?: string
+  doctorId?: number
   name: string
   age: number
   gender: string
@@ -52,6 +59,43 @@ type MedicalRecord = {
   medications: string[]
   history: string[]
   vitals: VitalEntry[]
+}
+
+function mapPatientRecord(patient: Patient, clinicalRecords: ApiMedicalRecord[]): MedicalRecord {
+  const patientRecords = clinicalRecords.filter((record) => record.patientId === patient.id)
+  const latest = patientRecords[0]
+  const age = patient.dateOfBirth
+    ? Math.max(0, new Date().getFullYear() - new Date(patient.dateOfBirth).getFullYear())
+    : 0
+  return {
+    id: String(patient.id),
+    patientNumber: patient.patientNumber,
+    doctorId: latest?.doctorId,
+    name: `${patient.firstName} ${patient.lastName}`,
+    age,
+    gender: patient.gender.replaceAll('_', ' '),
+    bloodGroup: patient.bloodType ?? 'Not recorded',
+    phone: patient.phone,
+    email: patient.email ?? '',
+    diagnosis: latest?.diagnosis ?? 'No diagnosis on record',
+    treatment: latest?.treatmentPlan ?? 'No treatment plan recorded.',
+    allergies: [],
+    medications: [],
+    history: patientRecords.map((record) => record.clinicalNotes || record.diagnosis),
+    vitals: [],
+  }
+}
+
+function mapVitals(row: PatientVitals): VitalEntry {
+  return {
+    date: new Date(row.measuredAt).toLocaleDateString(),
+    bloodPressure: row.systolicBloodPressure !== null && row.diastolicBloodPressure !== null
+      ? `${row.systolicBloodPressure}/${row.diastolicBloodPressure}`
+      : '—',
+    heartRate: row.heartRate === null ? '—' : `${row.heartRate} bpm`,
+    temperature: row.temperatureCelsius === null ? '—' : `${row.temperatureCelsius} °C`,
+    oxygen: row.oxygenSaturationPercent === null ? '—' : `${row.oxygenSaturationPercent}%`,
+  }
 }
 
 type MedicalPage = 'Dashboard' | 'Patients' | 'Appointments' | 'Reports' | 'Clinical Notes' | 'Vitals Monitor' | 'Doctor Chat' | 'Telemedicine' | 'Settings'
@@ -149,6 +193,7 @@ function MedicalRecordsDashboard({
   onReports: () => void
 }) {
   const [records, setRecords] = useState(initialRecords)
+  const [patientRows, setPatientRows] = useState<Patient[]>([])
   const [activePage, setActivePage] = useState<MedicalPage>('Dashboard')
   const [selectedPatientId, setSelectedPatientId] = useState(initialRecords[0].id)
   const [patientSearch, setPatientSearch] = useState('')
@@ -161,6 +206,35 @@ function MedicalRecordsDashboard({
     { sender: 'Dr. John Doe', message: 'Please take it only when symptoms occur, as discussed.', time: '10:29 AM' },
   ])
   const [settings, setSettings] = useState({ visitReminders: true, criticalVitals: true, shareReports: false })
+  const [apiError, setApiError] = useState('')
+
+  useEffect(() => {
+    Promise.all([patientService.list({ limit: 100 }), medicalRecordService.list({ limit: 500 })])
+      .then(([patients, clinicalRecords]) => {
+        setPatientRows(patients)
+        const mapped = patients.map((patient) => mapPatientRecord(patient, clinicalRecords))
+        setRecords(mapped)
+        if (mapped[0]) setSelectedPatientId(mapped[0].id)
+        setApiError('')
+      })
+      .catch((error: unknown) => setApiError(error instanceof Error ? error.message : 'Could not load clinical records.'))
+  }, [])
+
+  useEffect(() => {
+    if (!/^\d+$/.test(selectedPatientId)) return
+    const patientId = Number(selectedPatientId)
+    Promise.all([medicalRecordService.vitals(patientId), medicalRecordService.allergies(patientId)])
+      .then(([vitals, allergies]) => {
+        setRecords((current) => current.map((record) => record.id === selectedPatientId
+          ? {
+              ...record,
+              vitals: vitals.map(mapVitals),
+              allergies: allergies.map((allergy) => allergy.allergen),
+            }
+          : record))
+      })
+      .catch((error: unknown) => setApiError(error instanceof Error ? error.message : 'Could not load patient vitals and allergies.'))
+  }, [selectedPatientId])
 
   const selectedPatient = records.find((record) => record.id === selectedPatientId) ?? records[0]
   const filteredRecords = useMemo(() => records.filter((record) => `${record.name} ${record.id} ${record.phone} ${record.diagnosis}`.toLowerCase().includes(patientSearch.toLowerCase())), [patientSearch, records])
@@ -172,48 +246,99 @@ function MedicalRecordsDashboard({
     window.setTimeout(() => setNotice(''), 3500)
   }
 
-  function appendNote(event: FormEvent<HTMLFormElement>) {
+  async function appendNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const note = String(formData.get('note')).trim()
     const patientId = String(formData.get('patientId'))
     if (!note) return
-    setRecords((current) => current.map((record) => record.id === patientId ? { ...record, history: [note, ...record.history] } : record))
-    setSelectedPatientId(patientId)
-    setModal(null)
-    showNotice('Clinical note added to patient history.')
+    const patient = records.find((record) => record.id === patientId)
+    if (!patient || !/^\d+$/.test(patientId)) {
+      setApiError('Select a live patient record before saving a clinical note.')
+      return
+    }
+    try {
+      await medicalRecordService.create({
+        patientId: Number(patientId),
+        doctorId: patient.doctorId,
+        diagnosis: patient.diagnosis === 'No diagnosis on record' ? 'Clinical note' : patient.diagnosis,
+        clinicalNotes: note,
+      })
+      const clinicalRecords = await medicalRecordService.list({ limit: 500 })
+      setRecords(patientRows.map((row) => mapPatientRecord(row, clinicalRecords)))
+      setSelectedPatientId(patientId)
+      setModal(null)
+      showNotice('Clinical note added to patient history.')
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not save the clinical note.')
+    }
   }
 
-  function addVitals(event: FormEvent<HTMLFormElement>) {
+  async function addVitals(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const patientId = String(formData.get('patientId'))
-    const vitals: VitalEntry = {
-      date: new Date().toISOString().slice(0, 10),
-      bloodPressure: String(formData.get('bloodPressure')),
-      heartRate: `${String(formData.get('heartRate'))} bpm`,
-      temperature: `${String(formData.get('temperature'))} °C`,
-      oxygen: `${String(formData.get('oxygen'))}%`,
+    if (!/^\d+$/.test(patientId)) {
+      setApiError('Select a live patient record before saving vitals.')
+      return
     }
-    setRecords((current) => current.map((record) => record.id === patientId ? { ...record, vitals: [vitals, ...record.vitals], history: ['Vitals recorded', ...record.history] } : record))
-    setSelectedPatientId(patientId)
-    setModal(null)
-    showNotice('Vitals saved to the patient record.')
+    const bloodPressure = String(formData.get('bloodPressure')).split('/')
+    try {
+      await medicalRecordService.addVitals(Number(patientId), {
+        systolicBloodPressure: Number(bloodPressure[0]),
+        diastolicBloodPressure: Number(bloodPressure[1]),
+        heartRate: Number(formData.get('heartRate')),
+        temperatureCelsius: Number(formData.get('temperature')),
+        oxygenSaturationPercent: Number(formData.get('oxygen')),
+      })
+      const vitals = await medicalRecordService.vitals(Number(patientId))
+      setRecords((current) => current.map((record) => record.id === patientId
+        ? { ...record, vitals: vitals.map(mapVitals), history: ['Vitals recorded', ...record.history] }
+        : record))
+      setSelectedPatientId(patientId)
+      setModal(null)
+      showNotice('Vitals saved to the patient record.')
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not save patient vitals.')
+    }
   }
 
-  function addPrescription(event: FormEvent<HTMLFormElement>) {
+  async function addPrescription(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const patientId = String(formData.get('patientId'))
     const medicine = String(formData.get('medicine'))
     const dose = String(formData.get('dose'))
     const instructions = String(formData.get('instructions'))
-    setRecords((current) => current.map((record) => record.id === patientId
-      ? { ...record, medications: [`${medicine} · ${dose} · ${instructions}`, ...record.medications], history: [`Prescription added: ${medicine}`, ...record.history] }
-      : record))
-    setSelectedPatientId(patientId)
-    setModal(null)
-    showNotice('Prescription added to the patient treatment record.')
+    const patient = records.find((record) => record.id === patientId)
+    if (!patient || !/^\d+$/.test(patientId)) {
+      setApiError('Select a live patient record before writing a prescription.')
+      return
+    }
+    try {
+      const medicines = await pharmacyService.medicines({ search: medicine, limit: 100 })
+      const selectedMedicine = medicines.find((row) => row.name.toLowerCase() === medicine.toLowerCase())
+      if (!selectedMedicine) throw new Error('Medicine was not found in the pharmacy catalog.')
+      await pharmacyService.createPrescription({
+        patientId: Number(patientId),
+        doctorId: patient.doctorId,
+        items: [{
+          medicineId: selectedMedicine.id,
+          dosage: dose,
+          frequency: instructions,
+          quantity: Number(formData.get('quantity')),
+          instructions,
+        }],
+      })
+      setRecords((current) => current.map((record) => record.id === patientId
+        ? { ...record, medications: [`${medicine} · ${dose} · ${instructions}`, ...record.medications], history: [`Prescription added: ${medicine}`, ...record.history] }
+        : record))
+      setSelectedPatientId(patientId)
+      setModal(null)
+      showNotice('Prescription saved to the hospital system.')
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not save the prescription.')
+    }
   }
 
   function exportReport() {
@@ -334,6 +459,7 @@ function MedicalRecordsDashboard({
       </nav>
 
       <main className="min-h-screen px-4 pb-8 pt-[126px] sm:px-6 lg:ml-[263px] lg:px-7 lg:pt-[82px]">
+        {apiError && <p role="alert" className="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[9px] text-rose-700">{apiError}</p>}
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="mb-1.5 flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[1.2px] text-[#4c9079]"><HeartPulse size={12} />Clinical workspace</div>
@@ -508,7 +634,8 @@ function MedicalRecordsDashboard({
             <form onSubmit={addPrescription} className="w-full max-w-md rounded-xl border border-[#e3e9ec] bg-white p-5 shadow-2xl">
               <div className="mb-4 flex items-start justify-between"><div><h2 className="m-0 text-sm font-bold text-[#344149]">Write prescription</h2><p className="mb-0 mt-1 text-[8px] text-[#89949a]">Add medication to the patient treatment record.</p></div><button type="button" onClick={() => setModal(null)} className="grid size-8 place-items-center rounded-md text-[#758188] hover:bg-[#f2f5f6]" aria-label="Close"><X size={15} /></button></div>
               <label className="grid gap-1 text-[8px] font-medium text-[#68757d]">Patient<select name="patientId" value={selectedPatientId} onChange={(event) => setSelectedPatientId(event.target.value)} className="h-9 rounded-md border border-[#e1e6e9] bg-white px-2 text-[9px]">{records.map((record) => <option key={record.id} value={record.id}>{record.name} · {record.id}</option>)}</select></label>
-              <div className="mt-3 grid grid-cols-2 gap-3"><label className="grid gap-1 text-[8px] font-medium text-[#68757d]">Medicine<input required name="medicine" className="h-9 rounded-md border border-[#e1e6e9] px-3 text-[9px]" placeholder="Medicine name" /></label><label className="grid gap-1 text-[8px] font-medium text-[#68757d]">Dose<input required name="dose" className="h-9 rounded-md border border-[#e1e6e9] px-3 text-[9px]" placeholder="e.g. 10 mg" /></label></div>
+              <div className="mt-3 grid grid-cols-2 gap-3"><label className="grid gap-1 text-[8px] font-medium text-[#68757d]">Medicine<input required name="medicine" className="h-9 rounded-md border border-[#e1e6e9] px-3 text-[9px]" placeholder="Exact catalog name" /></label><label className="grid gap-1 text-[8px] font-medium text-[#68757d]">Dose<input required name="dose" className="h-9 rounded-md border border-[#e1e6e9] px-3 text-[9px]" placeholder="e.g. 10 mg" /></label></div>
+              <label className="mt-3 grid gap-1 text-[8px] font-medium text-[#68757d]">Quantity<input required name="quantity" type="number" min="1" defaultValue="1" className="h-9 rounded-md border border-[#e1e6e9] px-3 text-[9px]" /></label>
               <label className="mt-3 grid gap-1 text-[8px] font-medium text-[#68757d]">Instructions<input required name="instructions" className="h-9 rounded-md border border-[#e1e6e9] px-3 text-[9px]" placeholder="e.g. once daily after food" /></label>
               <div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => setModal(null)} className="rounded-md border border-[#e1e6e9] px-3 py-2 text-[9px] text-[#68757d]">Cancel</button><button type="submit" className="flex items-center gap-1 rounded-md bg-[#16865b] px-3 py-2 text-[9px] font-semibold text-white hover:bg-[#126c49]"><Pill size={12} />Save Prescription</button></div>
             </form>

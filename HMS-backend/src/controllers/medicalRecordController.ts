@@ -32,13 +32,19 @@ export const listMedicalRecordsHandler = asyncHandler(async (request: Request, r
   const { limit, offset } = pagination(request)
   const patientId = typeof request.query.patientId === 'string' ? numericId(request.query.patientId, 'patientId') : null
   let doctorId: number | null = null
+  let nurseId: number | null = null
   if (request.user?.role === 'doctor') {
     const doctor = await pool.query<{ id: string }>('SELECT id FROM doctors WHERE user_id=$1', [request.user.id])
     if (!doctor.rowCount) throw new HttpError(403, 'The signed-in account is not linked to a doctor profile.')
     doctorId = Number(doctor.rows[0].id)
   }
+  if (request.user?.role === 'nurse') {
+    const nurse = await pool.query<{ id: string }>('SELECT id FROM nurses WHERE user_id=$1', [request.user.id])
+    if (!nurse.rowCount) throw new HttpError(403, 'The signed-in account is not linked to a nurse profile.')
+    nurseId = Number(nurse.rows[0].id)
+  }
   if (patientId) await assertPatientAccess(request, patientId)
-  const result = await listMedicalRecords(patientId, doctorId, limit, offset)
+  const result = await listMedicalRecords(patientId, doctorId, nurseId, limit, offset)
   sendData(response, result.rows.map(camelize))
 })
 
@@ -176,6 +182,12 @@ export const addAllergy = asyncHandler(async (request: Request, response: Respon
 
 export const deactivateAllergy = asyncHandler(async (request: Request, response: Response) => {
   const id = numericId(request.params.id)
+  const allergy = await pool.query<{ patient_id: string }>(
+    'SELECT patient_id FROM patient_allergies WHERE id=$1 AND is_active=TRUE',
+    [id],
+  )
+  if (!allergy.rowCount) throw new HttpError(404, 'Active allergy not found.')
+  await assertPatientAccess(request, Number(allergy.rows[0].patient_id))
   const result = await pool.query(
     'UPDATE patient_allergies SET is_active=FALSE,updated_at=NOW() WHERE id=$1 AND is_active=TRUE RETURNING *',
     [id],

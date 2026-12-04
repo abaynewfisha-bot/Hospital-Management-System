@@ -9,6 +9,7 @@ export const pharmacyService = {
   prescriptions: (params: { search?: string; status?: string; page?: number; limit?: number } = {}) =>
     apiGet<Prescription[]>('/prescriptions', { params }),
   prescription: (id: number) => apiGet<Prescription>(`/prescriptions/${id}`),
+  createPrescription: (input: Record<string, unknown>) => apiPost<Prescription>('/prescriptions', input),
   dispense: (id: number) => apiPost<Prescription>(`/prescriptions/${id}/dispense`),
   inventory: () => apiGet<Record<string, unknown>>('/inventory/summary'),
   purchases: (params: { page?: number; limit?: number } = {}) =>

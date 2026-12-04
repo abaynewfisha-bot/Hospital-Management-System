@@ -175,8 +175,9 @@ function ReportsDashboard({
     const month = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(createdAt)
     const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(createdAt)
     try {
-      const from = new Date(createdAt.getFullYear(), createdAt.getMonth(), 1).toISOString().slice(0, 10)
-      const data = await dashboardService.reports({ from, to: createdAt.toISOString().slice(0, 10) })
+      const localDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+      const from = `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, '0')}-01`
+      const data = await dashboardService.reports({ from, to: localDate(createdAt) })
       const report: ReportRecord = {
         id: `RPT-${createdAt.getTime()}`,
         title: `${month} ${type === 'Appointments' ? 'Appointment Summary' : type === 'Patient Statistics' ? 'Patient Statistics' : type === 'Department Performance' ? 'Department Performance' : 'Financial Summary'}`,
