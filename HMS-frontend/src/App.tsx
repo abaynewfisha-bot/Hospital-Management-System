@@ -57,17 +57,17 @@ function App() {
   const home = () => {
     switch (user.role) {
       case 'receptionist':
-        return <ReceptionistDashboard onBack={() => setWorkspace('home')} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} />
+        return <ReceptionistDashboard onBack={() => setWorkspace('home')} onLogout={signOut} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} />
       case 'doctor':
-        return <DoctorDashboard onBack={() => setWorkspace('home')} />
+        return <DoctorDashboard onBack={() => setWorkspace('home')} onLogout={signOut} />
       case 'nurse':
-        return <MedicalRecordsDashboard onBack={() => setWorkspace('home')} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} onPharmacy={() => setWorkspace('pharmacy')} onLaboratory={() => setWorkspace('laboratory')} onBilling={() => setWorkspace('billing')} onReports={() => setWorkspace('reports')} />
+        return <MedicalRecordsDashboard onBack={() => setWorkspace('home')} onLogout={signOut} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} onPharmacy={() => setWorkspace('pharmacy')} onLaboratory={() => setWorkspace('laboratory')} onBilling={() => setWorkspace('billing')} onReports={() => setWorkspace('reports')} />
       case 'pharmacist':
-        return <PharmacyDashboard onBack={() => setWorkspace('home')} onBilling={() => setWorkspace('billing')} onReports={() => setWorkspace('reports')} />
+        return <PharmacyDashboard onBack={() => setWorkspace('home')} onLogout={signOut} onBilling={() => setWorkspace('billing')} onReports={() => setWorkspace('reports')} />
       case 'lab_technician':
-        return <LaboratoryDashboard onBack={() => setWorkspace('home')} onPharmacy={() => setWorkspace('pharmacy')} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} onMedicalRecords={() => setWorkspace('medicalRecords')} onBilling={() => setWorkspace('billing')} onReports={() => setWorkspace('reports')} />
+        return <LaboratoryDashboard onBack={() => setWorkspace('home')} onLogout={signOut} onPharmacy={() => setWorkspace('pharmacy')} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} onMedicalRecords={() => setWorkspace('medicalRecords')} onBilling={() => setWorkspace('billing')} onReports={() => setWorkspace('reports')} />
       case 'accountant':
-        return <BillingDashboard onBack={() => setWorkspace('home')} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} onPharmacy={() => setWorkspace('pharmacy')} onLaboratory={() => setWorkspace('laboratory')} onMedicalRecords={() => setWorkspace('medicalRecords')} onReports={() => setWorkspace('reports')} />
+        return <BillingDashboard onBack={() => setWorkspace('home')} onLogout={signOut} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} onPharmacy={() => setWorkspace('pharmacy')} onLaboratory={() => setWorkspace('laboratory')} onMedicalRecords={() => setWorkspace('medicalRecords')} onReports={() => setWorkspace('reports')} />
       default:
         return <AdminDashboard onLogout={signOut} />
     }

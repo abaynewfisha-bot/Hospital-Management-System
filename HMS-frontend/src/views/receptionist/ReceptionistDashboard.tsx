@@ -137,10 +137,12 @@ function printAppointment(appointment: Appointment) {
 
 function ReceptionistDashboard({
   onBack,
+  onLogout,
   onPatients,
   onAppointments,
 }: {
   onBack: () => void
+  onLogout?: () => void
   onPatients: () => void
   onAppointments: () => void
 }) {
@@ -376,7 +378,7 @@ function ReceptionistDashboard({
         <div className="flex items-center gap-2">
           <label className="hidden h-8 w-48 items-center gap-2 rounded-full border border-[#e7eaf0] px-3 text-[#8792a3] sm:flex"><Search size={12} /><span className="sr-only">Search patients and appointments</span><input value={patientSearch} onChange={(event) => setPatientSearch(event.target.value)} onFocus={() => setActivePage('Search Patients')} placeholder="Search patients..." className="min-w-0 flex-1 bg-transparent text-[9px] outline-none placeholder:text-[#9aa4b2]" /></label>
           <button className="relative grid size-8 place-items-center rounded-lg text-[#6d7a8e] hover:bg-[#f2f4f8]" aria-label="Notifications"><Bell size={14} /><span className="absolute right-2 top-2 size-1.5 rounded-full bg-rose-500" /></button>
-          <button className="flex items-center gap-1.5 rounded-full bg-[#e7f0f8] px-1.5 py-1 text-left"><span className="grid size-6 place-items-center rounded-full bg-[#8fb4d0] text-[8px] font-bold text-white">RJ</span><span className="hidden text-[8px] font-semibold text-[#56647a] sm:block">Receptionist</span><ChevronDown size={11} className="text-[#7a8698]" /></button>
+          <button onClick={onLogout ?? onBack} className="flex items-center gap-1.5 rounded-full bg-[#e7f0f8] px-1.5 py-1 text-left hover:bg-red-50" aria-label="Sign out receptionist"><span className="grid size-6 place-items-center rounded-full bg-[#8fb4d0] text-[8px] font-bold text-white">RJ</span><span className="hidden text-[8px] font-semibold text-[#56647a] sm:block">Receptionist</span><ChevronDown size={11} className="text-[#7a8698]" /></button>
         </div>
       </header>
 

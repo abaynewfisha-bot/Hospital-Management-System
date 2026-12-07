@@ -177,6 +177,7 @@ const doctorNavigation: { label: MedicalPage | 'Logout'; icon: typeof Home }[] =
 
 function MedicalRecordsDashboard({
   onBack,
+  onLogout,
   onPatients,
   onAppointments,
   onPharmacy,
@@ -185,6 +186,7 @@ function MedicalRecordsDashboard({
   onReports,
 }: {
   onBack: () => void
+  onLogout?: () => void
   onPatients: () => void
   onAppointments: () => void
   onPharmacy: () => void
@@ -357,7 +359,8 @@ function MedicalRecordsDashboard({
 
   function navigate(module: MedicalPage | 'Logout' | 'Pharmacy' | 'Lab' | 'Billing' | 'Hospital Reports') {
     if (module === 'Logout') {
-      onBack()
+      const signOut = onLogout ?? onBack
+      signOut()
       return
     }
     if (module === 'Patients') {

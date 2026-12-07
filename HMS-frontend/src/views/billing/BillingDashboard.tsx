@@ -12,6 +12,7 @@ import {
   FileText,
   Filter,
   Heart,
+  LogOut,
   MoreHorizontal,
   Receipt,
   Search,
@@ -182,6 +183,7 @@ function PayerSummary() {
 
 function BillingDashboard({
   onBack,
+  onLogout,
   onPatients,
   onAppointments,
   onPharmacy,
@@ -190,6 +192,7 @@ function BillingDashboard({
   onReports,
 }: {
   onBack: () => void
+  onLogout?: () => void
   onPatients: () => void
   onAppointments: () => void
   onPharmacy: () => void
@@ -303,7 +306,7 @@ function BillingDashboard({
             <button key={label} onClick={() => target === 'Billing' ? undefined : navigate(target)} aria-current={label === 'Payroll' ? 'page' : undefined} className={`shrink-0 rounded-md px-2 py-2 transition hover:bg-white/10 ${label === 'Payroll' ? 'bg-white font-bold text-[#152954]' : 'text-white/90'}`}>{label}{['Services', 'Individual', 'Employees', 'Medication', 'Reports', 'Payroll', 'Admin'].includes(label) && <ChevronDown size={9} className="ml-1 inline" />}</button>
           ))}
         </nav>
-        <button className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/40 text-white hover:bg-white/10" aria-label="Notifications"><Bell size={14} /></button>
+        <button onClick={onLogout ?? onBack} className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/40 text-white hover:bg-red-500/20" aria-label="Sign out accountant"><LogOut size={14} /></button>
       </header>
 
       <main className="mx-auto max-w-[1480px] px-3 pb-8 pt-4 sm:px-5 lg:px-7">

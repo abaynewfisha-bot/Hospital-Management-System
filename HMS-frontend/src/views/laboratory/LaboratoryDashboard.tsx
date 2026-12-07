@@ -233,6 +233,7 @@ function TestCard({
 
 function LaboratoryDashboard({
   onBack,
+  onLogout,
   onPharmacy,
   onPatients,
   onAppointments,
@@ -241,6 +242,7 @@ function LaboratoryDashboard({
   onReports,
 }: {
   onBack: () => void
+  onLogout?: () => void
   onPharmacy: () => void
   onPatients: () => void
   onAppointments: () => void
@@ -406,7 +408,7 @@ function LaboratoryDashboard({
         <div className="flex items-center gap-1">
           <button className="grid size-8 place-items-center rounded-md text-[#68757d] hover:bg-[#f3f5f6]" aria-label="Notifications"><Bell size={15} /></button>
           <button className="grid size-8 place-items-center rounded-md text-[#68757d] hover:bg-[#f3f5f6]" aria-label="Settings" onClick={() => setActiveModule('Settings')}><Settings size={15} /></button>
-          <button className="grid size-8 place-items-center rounded-md text-[#68757d] hover:bg-[#f3f5f6]" aria-label="Return to hospital admin" onClick={onBack}><UserRound size={15} /></button>
+          <button className="grid size-8 place-items-center rounded-md text-[#68757d] hover:bg-red-50 hover:text-red-600" aria-label="Sign out lab technician" onClick={onLogout ?? onBack}><UserRound size={15} /></button>
         </div>
       </header>
 

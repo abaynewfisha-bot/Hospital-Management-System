@@ -263,7 +263,7 @@ function MedicineTable({
   )
 }
 
-function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => void; onBilling: () => void; onReports: () => void }) {
+function PharmacyDashboard({ onBack, onLogout, onBilling, onReports }: { onBack: () => void; onLogout?: () => void; onBilling: () => void; onReports: () => void }) {
   const [activePage, setActivePage] = useState<PharmacyPage>('Dashboard')
   const [medicines, setMedicines] = useState(initialMedicines)
   const [prescriptionRows, setPrescriptionRows] = useState(initialPrescriptions)
@@ -437,7 +437,7 @@ function PharmacyDashboard({ onBack, onBilling, onReports }: { onBack: () => voi
           <button onClick={onReports} className="flex h-10 items-center gap-3 rounded-lg px-3 text-left text-xs text-emerald-50/65 transition hover:bg-white/5 hover:text-white"><ChartNoAxesCombined size={16} />Hospital Reports</button>
         </nav>
         <div className="mt-auto border-t border-white/10 pt-4">
-          <button className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-white/5" aria-label="Pharmacy user account">
+          <button onClick={onLogout ?? onBack} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-white/5" aria-label="Sign out pharmacist">
             <span className="grid size-8 place-items-center rounded-full bg-[#28705a] text-[10px] font-semibold">AK</span>
             <span className="min-w-0 flex-1">
               <strong className="block truncate text-[10px] font-semibold">A. Karim</strong>

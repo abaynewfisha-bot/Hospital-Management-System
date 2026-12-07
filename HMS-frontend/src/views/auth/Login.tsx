@@ -21,17 +21,21 @@ export default function Login({
     setSubmitting(true)
     try {
       if (isLocalDemoMode) {
-        if (email.trim().toLowerCase() !== 'admin@local.hms' || password !== 'Admin@123') {
-          throw new Error('Use the local demo administrator credentials.')
+        const demoAccounts = {
+          'admin@local.hms': { role: 'admin' as const, firstName: 'Demo', lastName: 'Administrator' },
+          'receptionist@local.hms': { role: 'receptionist' as const, firstName: 'Demo', lastName: 'Receptionist' },
+          'doctor@local.hms': { role: 'doctor' as const, firstName: 'Demo', lastName: 'Doctor' },
+          'nurse@local.hms': { role: 'nurse' as const, firstName: 'Demo', lastName: 'Nurse' },
+          'pharmacist@local.hms': { role: 'pharmacist' as const, firstName: 'Demo', lastName: 'Pharmacist' },
+          'lab@local.hms': { role: 'lab_technician' as const, firstName: 'Demo', lastName: 'Technician' },
+          'accountant@local.hms': { role: 'accountant' as const, firstName: 'Demo', lastName: 'Accountant' },
+        } as const
+        const normalizedEmail = email.trim().toLowerCase()
+        const account = demoAccounts[normalizedEmail as keyof typeof demoAccounts]
+        if (!account || password !== 'HMS@123') {
+          throw new Error('Use one of the local demo account credentials.')
         }
-        onLogin({
-          id: 0,
-          email: 'admin@local.hms',
-          role: 'admin',
-          firstName: 'Demo',
-          lastName: 'Administrator',
-          phone: null,
-        })
+        onLogin({ id: 0, email: normalizedEmail, role: account.role, firstName: account.firstName, lastName: account.lastName, phone: null })
       } else {
         onLogin(await login({ email, password }))
       }
@@ -81,6 +85,15 @@ export default function Login({
           >
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
+          {isLocalDemoMode && (
+            <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <strong>Demo password:</strong> HMS@123
+              <div className="mt-1 leading-relaxed">
+                admin@local.hms · receptionist@local.hms · doctor@local.hms<br />
+                nurse@local.hms · pharmacist@local.hms · lab@local.hms · accountant@local.hms
+              </div>
+            </div>
+          )}
         </form>
       </section>
     </main>

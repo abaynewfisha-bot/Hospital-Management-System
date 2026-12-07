@@ -80,7 +80,7 @@ const doctorNavigation = [
   { label: 'Settings' as const, icon: Settings },
 ]
 
-function DoctorDashboard({ onBack }: { onBack: () => void }) {
+function DoctorDashboard({ onBack, onLogout }: { onBack: () => void; onLogout?: () => void }) {
   const [activePage, setActivePage] = useState<DoctorPage>('Overview')
   const [appointments, setAppointments] = useState(initialAppointments)
   const [patients, setPatients] = useState(initialPatients)
@@ -221,7 +221,7 @@ function DoctorDashboard({ onBack }: { onBack: () => void }) {
         </div>
         <div className="relative">
           <button onClick={() => { setProfileOpen((open) => !open); setNotificationsOpen(false) }} className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-[#f5f7fa]" aria-label="Open profile menu"><span className="grid size-8 place-items-center rounded-full bg-[#2868f0] text-[9px] font-bold text-white">OB</span><span className="hidden text-left sm:block"><strong className="block text-[9px] font-semibold text-[#35465a]">Olivia Bennett</strong><small className="block text-[8px] text-[#8a98a8]">Cardiologist</small></span><ChevronDown size={12} className="hidden text-[#8a98a8] sm:block" /></button>
-          {profileOpen && <div className="absolute right-0 top-11 z-40 w-40 rounded-xl border border-[#e5ebf2] bg-white p-1.5 shadow-xl"><button onClick={() => setActivePage('Settings')} className="w-full rounded-lg px-2.5 py-2 text-left text-[9px] text-[#56677d] hover:bg-[#f4f7fb]">Profile settings</button><button onClick={onBack} className="w-full rounded-lg px-2.5 py-2 text-left text-[9px] text-[#56677d] hover:bg-[#f4f7fb]">Return to admin</button></div>}
+          {profileOpen && <div className="absolute right-0 top-11 z-40 w-40 rounded-xl border border-[#e5ebf2] bg-white p-1.5 shadow-xl"><button onClick={() => setActivePage('Settings')} className="w-full rounded-lg px-2.5 py-2 text-left text-[9px] text-[#56677d] hover:bg-[#f4f7fb]">Profile settings</button><button onClick={onLogout ?? onBack} className="w-full rounded-lg px-2.5 py-2 text-left text-[9px] text-[#56677d] hover:bg-red-50 hover:text-red-600">Sign out</button></div>}
         </div>
       </header>
 
