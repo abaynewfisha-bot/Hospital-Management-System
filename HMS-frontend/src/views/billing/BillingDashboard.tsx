@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowLeft,
-  Bell,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
