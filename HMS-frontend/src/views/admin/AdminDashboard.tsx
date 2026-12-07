@@ -220,6 +220,108 @@ function AppointmentChart() {
   )
 }
 
+function AdminUsers({ onBack }: { onBack: () => void }) {
+  const [search, setSearch] = useState('')
+  const [users, setUsers] = useState([
+    { id: 1, name: 'Dr. Administrator', email: 'admin@astrocare.example', role: 'Administrator', active: true },
+    { id: 2, name: 'Olivia Wilson', email: 'olivia.wilson@astrocare.example', role: 'Receptionist', active: true },
+    { id: 3, name: 'James Carter', email: 'james.carter@astrocare.example', role: 'Doctor', active: true },
+    { id: 4, name: 'Maya Patel', email: 'maya.patel@astrocare.example', role: 'Accountant', active: false },
+  ])
+  const filtered = users.filter((user) => `${user.name} ${user.email} ${user.role}`.toLowerCase().includes(search.toLowerCase()))
+
+  return (
+    <main className="min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
+      <div className="mx-auto max-w-6xl">
+        <button onClick={onBack} className="mb-5 flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ChevronsRight size={16} className="rotate-180" /> Back to overview</button>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div><h1 className="m-0 text-xl font-bold">User & Access Management</h1><p className="mt-1 text-xs text-slate-500">Control staff accounts and role access.</p></div>
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search users..." className="h-10 w-64 rounded-lg border border-[#273143] bg-[#121a27] px-3 text-xs outline-none focus:border-violet-500" />
+        </div>
+        <section className="overflow-hidden rounded-xl border border-[#273143] bg-[#111925]">
+          <div className="grid grid-cols-[1fr_1.5fr_1fr_100px_80px] gap-3 border-b border-[#273143] px-4 py-3 text-[9px] font-semibold uppercase text-slate-500">
+            <span>Name</span><span>Email</span><span>Role</span><span>Status</span><span>Action</span>
+          </div>
+          {filtered.map((user) => (
+            <div key={user.id} className="grid grid-cols-[1fr_1.5fr_1fr_100px_80px] items-center gap-3 border-b border-[#202938] px-4 py-3 text-xs last:border-0">
+              <strong>{user.name}</strong><span className="text-slate-400">{user.email}</span><span>{user.role}</span>
+              <span className={user.active ? 'text-emerald-400' : 'text-rose-400'}>{user.active ? 'Active' : 'Inactive'}</span>
+              <button onClick={() => setUsers((rows) => rows.map((row) => row.id === user.id ? { ...row, active: !row.active } : row))} className="rounded-md border border-[#334155] px-2 py-1 text-[10px] hover:border-violet-500">
+                {user.active ? 'Disable' : 'Enable'}
+              </button>
+            </div>
+          ))}
+        </section>
+      </div>
+    </main>
+  )
+}
+
+function AdminDepartments({ onBack }: { onBack: () => void }) {
+  const [departments, setDepartments] = useState(['Emergency', 'Cardiology', 'Pediatrics', 'Surgery', 'Maternity', 'Intensive Care'])
+  const [name, setName] = useState('')
+
+  function addDepartment() {
+    const trimmed = name.trim()
+    if (!trimmed || departments.some((department) => department.toLowerCase() === trimmed.toLowerCase())) return
+    setDepartments((rows) => [...rows, trimmed])
+    setName('')
+  }
+
+  return (
+    <main className="min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
+      <div className="mx-auto max-w-5xl">
+        <button onClick={onBack} className="mb-5 flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ChevronsRight size={16} className="rotate-180" /> Back to overview</button>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div><h1 className="m-0 text-xl font-bold">Departments</h1><p className="mt-1 text-xs text-slate-500">Manage hospital clinical units and services.</p></div>
+          <div className="flex gap-2"><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Department name" className="h-9 w-52 rounded-lg border border-[#273143] bg-[#121a27] px-3 text-xs outline-none" /><button onClick={addDepartment} className="rounded-lg bg-violet-600 px-3 text-xs font-semibold text-white">Add</button></div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {departments.map((department) => (
+            <article key={department} className="flex min-h-24 items-center justify-between rounded-xl border border-[#273143] bg-[#111925] p-4">
+              <div><strong className="text-sm">{department}</strong><p className="mb-0 mt-1 text-[10px] text-slate-500">Active department</p></div>
+              <button onClick={() => setDepartments((rows) => rows.filter((row) => row !== department))} aria-label={`Remove ${department}`} className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-rose-950/50 hover:text-rose-400"><X size={16} /></button>
+            </article>
+          ))}
+        </div>
+      </div>
+    </main>
+  )
+}
+
+function AdminSystemSettings({ onBack }: { onBack: () => void }) {
+  const [settings, setSettings] = useState({ notifications: true, maintenance: false, auditLogs: true, appointmentReminders: true })
+  const [saved, setSaved] = useState(false)
+  const options = [
+    ['notifications', 'System notifications', 'Receive operational alerts in the admin portal'],
+    ['maintenance', 'Maintenance mode', 'Temporarily restrict access for system maintenance'],
+    ['auditLogs', 'Audit logging', 'Record administrative and clinical changes'],
+    ['appointmentReminders', 'Appointment reminders', 'Send automated appointment reminders'],
+  ] as const
+
+  return (
+    <main className="min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
+      <div className="mx-auto max-w-4xl">
+        <button onClick={onBack} className="mb-5 flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ChevronsRight size={16} className="rotate-180" /> Back to overview</button>
+        <h1 className="m-0 text-xl font-bold">System Settings</h1>
+        <p className="mt-1 text-xs text-slate-500">Configure global hospital workspace behavior.</p>
+        <section className="mt-5 overflow-hidden rounded-xl border border-[#273143] bg-[#111925]">
+          {options.map(([key, title, description]) => (
+            <label key={key} className="flex items-center justify-between gap-4 border-b border-[#202938] px-4 py-4 last:border-0">
+              <span><strong className="block text-sm">{title}</strong><small className="mt-1 block text-[10px] text-slate-500">{description}</small></span>
+              <input type="checkbox" checked={settings[key]} onChange={(event) => { setSettings((rows) => ({ ...rows, [key]: event.target.checked })); setSaved(false) }} className="size-4 accent-violet-500" />
+            </label>
+          ))}
+        </section>
+        <div className="mt-4 flex items-center gap-3">
+          <button onClick={() => setSaved(true)} className="h-9 rounded-lg bg-violet-600 px-4 text-xs font-semibold text-white">Save settings</button>
+          {saved && <span className="text-xs text-emerald-400" role="status">Settings saved.</span>}
+        </div>
+      </div>
+    </main>
+  )
+}
+
 function NurseManagement({ onBack }: { onBack: () => void }) {
   const [nurses, setNurses] = useState(initialNurses)
   const [search, setSearch] = useState('')
@@ -658,6 +760,15 @@ function AdminDashboard() {
       />
     )
   }
+  if (activeSection === 'Users') {
+    return <AdminUsers onBack={() => { setActiveSection('Overview'); setActiveModule(''); setActiveTopLink('Admin') }} />
+  }
+  if (activeSection === 'Departments') {
+    return <AdminDepartments onBack={() => { setActiveSection('Overview'); setActiveModule(''); setActiveTopLink('Admin') }} />
+  }
+  if (activeSection === 'System Settings') {
+    return <AdminSystemSettings onBack={() => { setActiveSection('Overview'); setActiveModule(''); setActiveTopLink('Admin') }} />
+  }
   if (activeSection === 'Staff') {
     return (
       <NurseManagement onBack={() => {
@@ -780,6 +891,12 @@ function AdminDashboard() {
                 if (label === 'Reports') setActiveTopLink('Reports')
                 if (label === 'Pharmacy') setActiveTopLink('Pharmacy')
                 if (label === 'Laboratory') setActiveTopLink('Lab')
+                if (label === 'Overview') {
+                  setActiveTopLink('Admin')
+                  setActiveModule('')
+                }
+                if (label === 'Users' || label === 'Departments' || label === 'System Settings') setActiveTopLink('Admin')
+                if (label === 'Staff') setActiveTopLink('Admin')
               }}
             >
               <Icon size={18} strokeWidth={2.3} className={`shrink-0 ${activeSection === label ? 'text-white' : color}`} />
@@ -872,6 +989,8 @@ function AdminDashboard() {
                     setActiveSection(label === 'System settings' ? 'System Settings' : label)
                     if (label === 'Reports') setActiveTopLink('Reports')
                     if (label === 'Doctors') setActiveTopLink('Doctors')
+                    if (label === 'Staff') setActiveTopLink('Admin')
+                    if (label === 'Users' || label === 'Departments' || label === 'System settings') setActiveTopLink('Admin')
                   }}
                   aria-pressed={activeModule === label}
                 >
@@ -904,7 +1023,7 @@ function AdminDashboard() {
             </div>
             <span className="hidden h-7 w-px bg-[#293342] sm:block" />
             <span className="flex items-center gap-2 text-[9px] text-slate-400 sm:text-[10px]"><span className="size-1.5 rounded-full bg-emerald-400" />All systems operational</span>
-            <button className="ml-auto flex items-center gap-1 rounded-md bg-indigo-950/70 px-2 py-1.5 text-[9px] text-indigo-300 transition hover:bg-indigo-900/70 sm:text-[10px]">
+            <button onClick={() => setActiveTopLink('Reports')} className="ml-auto flex items-center gap-1 rounded-md bg-indigo-950/70 px-2 py-1.5 text-[9px] text-indigo-300 transition hover:bg-indigo-900/70 sm:text-[10px]">
               View reports <ChevronDown size={13} className="-rotate-90" />
             </button>
           </section>
