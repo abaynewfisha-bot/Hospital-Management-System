@@ -81,11 +81,6 @@ export default function Login({
           >
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
-          {isLocalDemoMode && (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
-              Demo: <strong>admin@local.hms</strong> / <strong>Admin@123</strong>
-            </p>
-          )}
         </form>
       </section>
     </main>
