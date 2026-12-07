@@ -632,7 +632,7 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
   )
 }
 
-function AdminDashboard() {
+function AdminDashboard({ onLogout }: { onLogout?: () => void } = {}) {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [activeSection, setActiveSection] = useState('Overview')
   const [activeTopLink, setActiveTopLink] = useState('Admin')
@@ -854,7 +854,11 @@ function AdminDashboard() {
           <button className="hidden size-8 place-items-center rounded-lg text-amber-300 transition hover:bg-white/5 sm:grid" aria-label="Dark theme enabled">
             <Moon size={18} fill="currentColor" />
           </button>
-          <button className="flex items-center gap-2 text-xs font-medium text-slate-200" aria-label="Admin account">
+          <button
+            className="flex items-center gap-2 text-xs font-medium text-slate-200"
+            aria-label="Sign out administrator"
+            onClick={onLogout}
+          >
             <span className="grid size-8 place-items-center rounded-full border border-rose-300/30 bg-gradient-to-br from-rose-950 to-slate-900 text-rose-400 shadow-[0_0_0_2px_#121a24]">
               <HeartPulse size={18} />
             </span>

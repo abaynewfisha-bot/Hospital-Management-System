@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { User } from '../../models/user'
 import { login } from '../../services/authService'
+import { isLocalDemoMode } from '../../services/api'
 
 export default function Login({
   onLogin,
@@ -19,7 +20,21 @@ export default function Login({
     setError('')
     setSubmitting(true)
     try {
-      onLogin(await login({ email, password }))
+      if (isLocalDemoMode) {
+        if (email.trim().toLowerCase() !== 'admin@local.hms' || password !== 'Admin@123') {
+          throw new Error('Use the local demo administrator credentials.')
+        }
+        onLogin({
+          id: 0,
+          email: 'admin@local.hms',
+          role: 'admin',
+          firstName: 'Demo',
+          lastName: 'Administrator',
+          phone: null,
+        })
+      } else {
+        onLogin(await login({ email, password }))
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to sign in.')
     } finally {
@@ -66,6 +81,11 @@ export default function Login({
           >
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
+          {isLocalDemoMode && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
+              Demo: <strong>admin@local.hms</strong> / <strong>Admin@123</strong>
+            </p>
+          )}
         </form>
       </section>
     </main>

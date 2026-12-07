@@ -12,14 +12,12 @@ import ReceptionistDashboard from './views/receptionist/ReceptionistDashboard'
 import ReportsDashboard from './views/reports/ReportsDashboard'
 import type { User } from './models/user'
 import { accessTokenKey, ApiError, isLocalDemoMode } from './services/api'
-import { getCurrentUser } from './services/authService'
+import { getCurrentUser, logout } from './services/authService'
 
 type Workspace = 'home' | 'patients' | 'appointments' | 'pharmacy' | 'laboratory' | 'medicalRecords' | 'billing' | 'reports'
 
 function App() {
-  const [user, setUser] = useState<User | null>(() => isLocalDemoMode
-    ? { id: 0, email: 'demo.admin@local.invalid', role: 'admin', firstName: 'Demo', lastName: 'Administrator', phone: null }
-    : null)
+  const [user, setUser] = useState<User | null>(null)
   const [checkingSession, setCheckingSession] = useState(() => !isLocalDemoMode && Boolean(window.localStorage.getItem(accessTokenKey)))
   const [sessionError, setSessionError] = useState('')
   const [workspace, setWorkspace] = useState<Workspace>('home')
@@ -38,6 +36,18 @@ function App() {
       })
       .finally(() => setCheckingSession(false))
   }, [])
+
+  const signOut = async () => {
+    if (!isLocalDemoMode) {
+      try {
+        await logout()
+      } catch {
+        window.localStorage.removeItem(accessTokenKey)
+      }
+    }
+    setWorkspace('home')
+    setUser(null)
+  }
 
   if (checkingSession) {
     return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Checking your session…</main>
@@ -59,7 +69,7 @@ function App() {
       case 'accountant':
         return <BillingDashboard onBack={() => setWorkspace('home')} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} onPharmacy={() => setWorkspace('pharmacy')} onLaboratory={() => setWorkspace('laboratory')} onMedicalRecords={() => setWorkspace('medicalRecords')} onReports={() => setWorkspace('reports')} />
       default:
-        return <AdminDashboard />
+        return <AdminDashboard onLogout={signOut} />
     }
   }
 
