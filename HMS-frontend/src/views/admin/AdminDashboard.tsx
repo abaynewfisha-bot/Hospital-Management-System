@@ -6,7 +6,6 @@ import { dashboardService, type DashboardSummary } from '../../services/dashboar
 import {
   Activity,
   Bell,
-  Bed,
   Building2,
   CalendarCheck,
   CalendarDays,
