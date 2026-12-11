@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react'
 import { laboratoryService } from '../../services/pharmacyService'
+import { isLocalDemoMode } from '../../services/api'
 import { patientService } from '../../services/patientService'
 import { doctorService } from '../../services/doctorService'
 import type { LabOrder as ApiLabOrder } from '../../models/pharmacy'
@@ -250,7 +251,7 @@ function LaboratoryDashboard({
   onBilling: () => void
   onReports: () => void
 }) {
-  const [tests, setTests] = useState(initialTests)
+  const [tests, setTests] = useState(isLocalDemoMode ? initialTests : [])
   const [activeModule, setActiveModule] = useState('Lab Tests')
   const [activeTab, setActiveTab] = useState<'Tests' | 'Results'>('Tests')
   const [query, setQuery] = useState('')

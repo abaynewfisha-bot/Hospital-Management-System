@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { doctorService } from '../../services/doctorService'
 import type { Doctor as ApiDoctor } from '../../models/doctor'
+import { isLocalDemoMode } from '../../services/api'
 import {
   Activity,
   Bell,
@@ -79,7 +80,7 @@ function toDoctor(row: ApiDoctor): Doctor {
 }
 
 function DoctorDashboard({ onBack, onNurses }: { onBack: () => void; onNurses: () => void }) {
-  const [doctors, setDoctors] = useState(initialDoctors)
+  const [doctors, setDoctors] = useState(isLocalDemoMode ? initialDoctors : [])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All status')
   const [formOpen, setFormOpen] = useState(false)

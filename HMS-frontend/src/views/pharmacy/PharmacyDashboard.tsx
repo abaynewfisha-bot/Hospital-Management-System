@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { Prescriptions } from '../prescriptions/Prescriptions'
 import { pharmacyService } from '../../services/pharmacyService'
+import { isLocalDemoMode } from '../../services/api'
 import type { Medicine as ApiMedicine, Prescription as ApiPrescription } from '../../models/pharmacy'
 
 type PharmacyPage = 'Dashboard' | 'Inventory' | 'Purchases' | 'Sales' | 'Suppliers' | 'Reports' | 'Settings' | 'Prescriptions'
@@ -265,11 +266,11 @@ function MedicineTable({
 
 function PharmacyDashboard({ onBack, onLogout, onBilling, onReports }: { onBack: () => void; onLogout?: () => void; onBilling: () => void; onReports: () => void }) {
   const [activePage, setActivePage] = useState<PharmacyPage>('Dashboard')
-  const [medicines, setMedicines] = useState(initialMedicines)
-  const [prescriptionRows, setPrescriptionRows] = useState(initialPrescriptions)
-  const [purchaseRows, setPurchaseRows] = useState(initialPurchases)
-  const [salesRows, setSalesRows] = useState(salesRecords)
-  const [supplierRows, setSupplierRows] = useState<Array<{ name: string; contact: string; products: number; lastOrder: string; status: string }>>(suppliers)
+  const [medicines, setMedicines] = useState(isLocalDemoMode ? initialMedicines : [])
+  const [prescriptionRows, setPrescriptionRows] = useState(isLocalDemoMode ? initialPrescriptions : [])
+  const [purchaseRows, setPurchaseRows] = useState(isLocalDemoMode ? initialPurchases : [])
+  const [salesRows, setSalesRows] = useState(isLocalDemoMode ? salesRecords : [])
+  const [supplierRows, setSupplierRows] = useState<Array<{ name: string; contact: string; products: number; lastOrder: string; status: string }>>(isLocalDemoMode ? suppliers : [])
   const [query, setQuery] = useState('')
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [notice, setNotice] = useState('')

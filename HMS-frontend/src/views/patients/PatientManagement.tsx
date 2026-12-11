@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import type { Patient as ApiPatient } from '../../models/patient'
 import { patientService } from '../../services/patientService'
+import { isLocalDemoMode } from '../../services/api'
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -284,7 +285,7 @@ function PatientManagement({
   onBilling: () => void
   onReports: () => void
 }) {
-  const [patients, setPatients] = useState(initialPatients)
+  const [patients, setPatients] = useState(isLocalDemoMode ? initialPatients : [])
   const [activeGlobal, setActiveGlobal] = useState('Patients')
   const [activeSection, setActiveSection] = useState<PatientSection>('New Patient Registration')
   const [registrationOpen, setRegistrationOpen] = useState(true)

@@ -5,6 +5,7 @@ import { appointmentService } from '../../services/appointmentService'
 import { medicalRecordService } from '../../services/medicalRecordService'
 import { patientService } from '../../services/patientService'
 import { pharmacyService } from '../../services/pharmacyService'
+import { isLocalDemoMode } from '../../services/api'
 import {
   Activity,
   Bell,
@@ -82,9 +83,9 @@ const doctorNavigation = [
 
 function DoctorDashboard({ onBack, onLogout }: { onBack: () => void; onLogout?: () => void }) {
   const [activePage, setActivePage] = useState<DoctorPage>('Overview')
-  const [appointments, setAppointments] = useState(initialAppointments)
-  const [patients, setPatients] = useState(initialPatients)
-  const [prescriptions, setPrescriptions] = useState(initialPrescriptions)
+  const [appointments, setAppointments] = useState(isLocalDemoMode ? initialAppointments : [])
+  const [patients, setPatients] = useState(isLocalDemoMode ? initialPatients : [])
+  const [prescriptions, setPrescriptions] = useState(isLocalDemoMode ? initialPrescriptions : [])
   const [search, setSearch] = useState('')
   const [availability, setAvailability] = useState(true)
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)

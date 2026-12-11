@@ -7,9 +7,9 @@ async function runMigrations() {
   let client: PoolClient | undefined
 
   try {
-    const database = await import('../config/database')
+    const database = await import('../config/database.js')
     pool = database.pool
-    client = await pool.connect()
+    client = await database.pool.connect()
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         name TEXT PRIMARY KEY,

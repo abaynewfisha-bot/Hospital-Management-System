@@ -4,6 +4,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { authenticate } from './middleware/authMiddleware'
 import { errorMiddleware } from './middleware/errorMiddleware'
+import { pool } from './config/database'
 import authRoutes from './routes/authRoutes'
 import patientRoutes from './routes/patientRoutes'
 import doctorRoutes from './routes/doctorRoutes'
@@ -24,8 +25,14 @@ app.use(helmet())
 app.use(cors({ origin: allowedOrigins, credentials: true }))
 app.use(express.json({ limit: '1mb' }))
 
-app.get('/api/health', (_request, response) => {
-  response.json({ status: 'ok', service: 'hms-backend' })
+app.get('/api/health', async (_request, response) => {
+  try {
+    await pool.query('SELECT 1')
+    response.json({ status: 'ok', service: 'hms-backend', database: 'connected' })
+  } catch (error) {
+    console.error('Database health check failed:', error)
+    response.status(503).json({ status: 'error', service: 'hms-backend', database: 'unavailable' })
+  }
 })
 
 const api = express.Router()

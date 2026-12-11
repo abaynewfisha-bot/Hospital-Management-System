@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { billingService } from '../../services/billingService'
 import type { Payment as ApiPayment } from '../../models/billing'
+import { isLocalDemoMode } from '../../services/api'
 
 type Payment = {
   id: string
@@ -199,7 +200,7 @@ function BillingDashboard({
   onMedicalRecords: () => void
   onReports: () => void
 }) {
-  const [payments, setPayments] = useState(initialPayments)
+  const [payments, setPayments] = useState(isLocalDemoMode ? initialPayments : [])
   const [apiError, setApiError] = useState('')
   const [search, setSearch] = useState('')
   const [startDate, setStartDate] = useState('2026-05-01')

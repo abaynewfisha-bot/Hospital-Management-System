@@ -4,6 +4,7 @@ import type { Patient as ApiPatient } from '../../models/patient'
 import { appointmentService } from '../../services/appointmentService'
 import { doctorService } from '../../services/doctorService'
 import { patientService } from '../../services/patientService'
+import { isLocalDemoMode } from '../../services/api'
 import {
   ArrowLeft,
   Bell,
@@ -147,9 +148,9 @@ function ReceptionistDashboard({
   onAppointments: () => void
 }) {
   const [activePage, setActivePage] = useState<ReceptionPage>('Dashboard')
-  const [patients, setPatients] = useState(initialPatients)
-  const [appointments, setAppointments] = useState(initialAppointments)
-  const [doctors, setDoctors] = useState(initialDoctors)
+  const [patients, setPatients] = useState(isLocalDemoMode ? initialPatients : [])
+  const [appointments, setAppointments] = useState(isLocalDemoMode ? initialAppointments : [])
+  const [doctors, setDoctors] = useState(isLocalDemoMode ? initialDoctors : [])
   const [patientSearch, setPatientSearch] = useState('')
   const [appointmentSearch, setAppointmentSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All statuses')

@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { nurseService, type Nurse as ApiNurse } from '../../services/nurseService'
+import { isLocalDemoMode } from '../../services/api'
+import { adminService, type AdminUser, type Department } from '../../services/adminService'
+import { dashboardService, type DashboardSummary } from '../../services/dashboardService'
 import {
   Activity,
   Bell,
@@ -222,13 +225,26 @@ function AppointmentChart() {
 
 function AdminUsers({ onBack }: { onBack: () => void }) {
   const [search, setSearch] = useState('')
-  const [users, setUsers] = useState([
-    { id: 1, name: 'Dr. Administrator', email: 'admin@astrocare.example', role: 'Administrator', active: true },
-    { id: 2, name: 'Olivia Wilson', email: 'olivia.wilson@astrocare.example', role: 'Receptionist', active: true },
-    { id: 3, name: 'James Carter', email: 'james.carter@astrocare.example', role: 'Doctor', active: true },
-    { id: 4, name: 'Maya Patel', email: 'maya.patel@astrocare.example', role: 'Accountant', active: false },
-  ])
-  const filtered = users.filter((user) => `${user.name} ${user.email} ${user.role}`.toLowerCase().includes(search.toLowerCase()))
+  const [users, setUsers] = useState<AdminUser[]>([])
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    adminService.users({ limit: 100 })
+      .then(setUsers)
+      .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : 'Could not load user accounts.'))
+  }, [])
+
+  async function toggleUser(user: AdminUser) {
+    try {
+      const updated = await adminService.updateUser(user.id, { isActive: !user.isActive })
+      setUsers((rows) => rows.map((row) => row.id === updated.id ? updated : row))
+      setError('')
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : 'Could not update the user account.')
+    }
+  }
+
+  const filtered = users.filter((user) => `${user.firstName} ${user.lastName} ${user.email} ${user.role}`.toLowerCase().includes(search.toLowerCase()))
 
   return (
     <main className="min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
@@ -238,19 +254,21 @@ function AdminUsers({ onBack }: { onBack: () => void }) {
           <div><h1 className="m-0 text-xl font-bold">User & Access Management</h1><p className="mt-1 text-xs text-slate-500">Control staff accounts and role access.</p></div>
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search users..." className="h-10 w-64 rounded-lg border border-[#273143] bg-[#121a27] px-3 text-xs outline-none focus:border-violet-500" />
         </div>
+        {error && <p className="mb-3 rounded-lg border border-rose-900 bg-rose-950/40 p-3 text-xs text-rose-300" role="alert">{error}</p>}
         <section className="overflow-hidden rounded-xl border border-[#273143] bg-[#111925]">
           <div className="grid grid-cols-[1fr_1.5fr_1fr_100px_80px] gap-3 border-b border-[#273143] px-4 py-3 text-[9px] font-semibold uppercase text-slate-500">
             <span>Name</span><span>Email</span><span>Role</span><span>Status</span><span>Action</span>
           </div>
           {filtered.map((user) => (
             <div key={user.id} className="grid grid-cols-[1fr_1.5fr_1fr_100px_80px] items-center gap-3 border-b border-[#202938] px-4 py-3 text-xs last:border-0">
-              <strong>{user.name}</strong><span className="text-slate-400">{user.email}</span><span>{user.role}</span>
-              <span className={user.active ? 'text-emerald-400' : 'text-rose-400'}>{user.active ? 'Active' : 'Inactive'}</span>
-              <button onClick={() => setUsers((rows) => rows.map((row) => row.id === user.id ? { ...row, active: !row.active } : row))} className="rounded-md border border-[#334155] px-2 py-1 text-[10px] hover:border-violet-500">
-                {user.active ? 'Disable' : 'Enable'}
+              <strong>{user.firstName} {user.lastName}</strong><span className="text-slate-400">{user.email}</span><span className="capitalize">{user.role.replaceAll('_', ' ')}</span>
+              <span className={user.isActive ? 'text-emerald-400' : 'text-rose-400'}>{user.isActive ? 'Active' : 'Inactive'}</span>
+              <button onClick={() => void toggleUser(user)} className="rounded-md border border-[#334155] px-2 py-1 text-[10px] hover:border-violet-500">
+                {user.isActive ? 'Disable' : 'Enable'}
               </button>
             </div>
           ))}
+          {filtered.length === 0 && <p className="p-6 text-center text-xs text-slate-500">No user accounts found.</p>}
         </section>
       </div>
     </main>
@@ -258,14 +276,38 @@ function AdminUsers({ onBack }: { onBack: () => void }) {
 }
 
 function AdminDepartments({ onBack }: { onBack: () => void }) {
-  const [departments, setDepartments] = useState(['Emergency', 'Cardiology', 'Pediatrics', 'Surgery', 'Maternity', 'Intensive Care'])
+  const [departments, setDepartments] = useState<Department[]>([])
   const [name, setName] = useState('')
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
 
-  function addDepartment() {
-    const trimmed = name.trim()
-    if (!trimmed || departments.some((department) => department.toLowerCase() === trimmed.toLowerCase())) return
-    setDepartments((rows) => [...rows, trimmed])
-    setName('')
+  useEffect(() => {
+    adminService.departments()
+      .then(setDepartments)
+      .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : 'Could not load departments.'))
+  }, [])
+
+  async function addDepartment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    try {
+      const saved = await adminService.createDepartment({ code: code.trim(), name: name.trim() })
+      setDepartments((rows) => [...rows, saved])
+      setError('')
+      setCode('')
+      setName('')
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Could not add the department.')
+    }
+  }
+
+  async function deactivateDepartment(department: Department) {
+    try {
+      await adminService.updateDepartment(department.id, { isActive: false })
+      setDepartments((rows) => rows.filter((row) => row.id !== department.id))
+      setError('')
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : 'Could not deactivate the department.')
+    }
   }
 
   return (
@@ -274,15 +316,21 @@ function AdminDepartments({ onBack }: { onBack: () => void }) {
         <button onClick={onBack} className="mb-5 flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ChevronsRight size={16} className="rotate-180" /> Back to overview</button>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div><h1 className="m-0 text-xl font-bold">Departments</h1><p className="mt-1 text-xs text-slate-500">Manage hospital clinical units and services.</p></div>
-          <div className="flex gap-2"><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Department name" className="h-9 w-52 rounded-lg border border-[#273143] bg-[#121a27] px-3 text-xs outline-none" /><button onClick={addDepartment} className="rounded-lg bg-violet-600 px-3 text-xs font-semibold text-white">Add</button></div>
+          <form onSubmit={(event) => void addDepartment(event)} className="flex flex-wrap gap-2">
+            <input required value={code} onChange={(event) => setCode(event.target.value)} placeholder="Department code" maxLength={24} className="h-9 w-36 rounded-lg border border-[#273143] bg-[#121a27] px-3 text-xs uppercase outline-none" />
+            <input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Department name" maxLength={100} className="h-9 w-44 rounded-lg border border-[#273143] bg-[#121a27] px-3 text-xs outline-none" />
+            <button type="submit" className="rounded-lg bg-violet-600 px-3 text-xs font-semibold text-white">Add</button>
+          </form>
         </div>
+        {error && <p className="mb-3 rounded-lg border border-rose-900 bg-rose-950/40 p-3 text-xs text-rose-300" role="alert">{error}</p>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {departments.map((department) => (
-            <article key={department} className="flex min-h-24 items-center justify-between rounded-xl border border-[#273143] bg-[#111925] p-4">
-              <div><strong className="text-sm">{department}</strong><p className="mb-0 mt-1 text-[10px] text-slate-500">Active department</p></div>
-              <button onClick={() => setDepartments((rows) => rows.filter((row) => row !== department))} aria-label={`Remove ${department}`} className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-rose-950/50 hover:text-rose-400"><X size={16} /></button>
+            <article key={department.id} className="flex min-h-24 items-center justify-between rounded-xl border border-[#273143] bg-[#111925] p-4">
+              <div><strong className="text-sm">{department.name}</strong><p className="mb-0 mt-1 text-[10px] text-slate-500">{department.code} · Active department</p></div>
+              <button onClick={() => void deactivateDepartment(department)} aria-label={`Deactivate ${department.name}`} className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-rose-950/50 hover:text-rose-400"><X size={16} /></button>
             </article>
           ))}
+          {departments.length === 0 && <p className="text-xs text-slate-500">No active departments found.</p>}
         </div>
       </div>
     </main>
@@ -292,12 +340,47 @@ function AdminDepartments({ onBack }: { onBack: () => void }) {
 function AdminSystemSettings({ onBack }: { onBack: () => void }) {
   const [settings, setSettings] = useState({ notifications: true, maintenance: false, auditLogs: true, appointmentReminders: true })
   const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
   const options = [
     ['notifications', 'System notifications', 'Receive operational alerts in the admin portal'],
     ['maintenance', 'Maintenance mode', 'Temporarily restrict access for system maintenance'],
     ['auditLogs', 'Audit logging', 'Record administrative and clinical changes'],
     ['appointmentReminders', 'Appointment reminders', 'Send automated appointment reminders'],
   ] as const
+
+  useEffect(() => {
+    if (isLocalDemoMode) return
+    adminService.settings()
+      .then((rows) => {
+        const values = new Map(rows.map((row) => [row.settingKey, row.settingValue]))
+        const getBoolean = (key: string, fallback: boolean) => {
+          const value = values.get(key)
+          return typeof value === 'boolean' ? value : fallback
+        }
+        setSettings((current) => ({
+          notifications: getBoolean('notifications', current.notifications),
+          maintenance: getBoolean('maintenance', current.maintenance),
+          auditLogs: getBoolean('auditLogs', current.auditLogs),
+          appointmentReminders: getBoolean('appointmentReminders', current.appointmentReminders),
+        }))
+      })
+      .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : 'Could not load system settings.'))
+  }, [])
+
+  async function saveSettings() {
+    if (isLocalDemoMode) {
+      setSaved(true)
+      return
+    }
+    try {
+      await Promise.all(Object.entries(settings).map(([key, value]) => adminService.updateSetting(key, value)))
+      setError('')
+      setSaved(true)
+    } catch (saveError) {
+      setSaved(false)
+      setError(saveError instanceof Error ? saveError.message : 'Could not save system settings.')
+    }
+  }
 
   return (
     <main className="min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
@@ -313,8 +396,9 @@ function AdminSystemSettings({ onBack }: { onBack: () => void }) {
             </label>
           ))}
         </section>
+        {error && <p className="mt-3 rounded-lg border border-rose-900 bg-rose-950/40 p-3 text-xs text-rose-300" role="alert">{error}</p>}
         <div className="mt-4 flex items-center gap-3">
-          <button onClick={() => setSaved(true)} className="h-9 rounded-lg bg-violet-600 px-4 text-xs font-semibold text-white">Save settings</button>
+          <button onClick={() => void saveSettings()} className="h-9 rounded-lg bg-violet-600 px-4 text-xs font-semibold text-white">Save settings</button>
           {saved && <span className="text-xs text-emerald-400" role="status">Settings saved.</span>}
         </div>
       </div>
@@ -323,7 +407,7 @@ function AdminSystemSettings({ onBack }: { onBack: () => void }) {
 }
 
 function NurseManagement({ onBack }: { onBack: () => void }) {
-  const [nurses, setNurses] = useState(initialNurses)
+  const [nurses, setNurses] = useState(isLocalDemoMode ? initialNurses : [])
   const [search, setSearch] = useState('')
   const [availabilityFilter, setAvailabilityFilter] = useState('All nurses')
   const [editingNurse, setEditingNurse] = useState<Nurse | null>(null)
@@ -639,6 +723,15 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void } = {}) {
   const [activeModule, setActiveModule] = useState('')
   const [search, setSearch] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [summary, setSummary] = useState<DashboardSummary | null>(null)
+  const [summaryError, setSummaryError] = useState('')
+
+  useEffect(() => {
+    if (isLocalDemoMode) return
+    dashboardService.summary()
+      .then(setSummary)
+      .catch((loadError: unknown) => setSummaryError(loadError instanceof Error ? loadError.message : 'Could not load dashboard statistics.'))
+  }, [])
 
   if (activeTopLink === 'Reception') {
     return (
@@ -786,10 +879,10 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void } = {}) {
   }).format(new Date())
 
   const statCards = [
-    { label: 'Total Patients', value: '2,548', trend: '↑ 12.5%', note: 'Last 30 days', icon: UserRound, color: 'text-indigo-300', trendColor: 'text-emerald-400', iconBg: 'bg-indigo-700/70' },
-    { label: "Today's Appointments", value: '84', trend: '↓ 3.2%', note: 'From yesterday', icon: CalendarCheck, color: 'text-purple-300', trendColor: 'text-rose-400', iconBg: 'bg-purple-800/80' },
-    { label: 'Available Staff', value: '62', trend: '↑ 8.7%', note: 'This week', icon: UserRoundCheck, color: 'text-emerald-400', trendColor: 'text-emerald-400', iconBg: 'bg-emerald-800/80' },
-    { label: 'Bed Occupancy', value: '82%', trend: '↑ 5.1%', note: 'Capacity', icon: Bed, color: 'text-rose-400', trendColor: 'text-rose-400', iconBg: 'bg-red-900/90' },
+    { label: 'Total Patients', value: summary?.patients, icon: UserRound, color: 'text-indigo-300', iconBg: 'bg-indigo-700/70' },
+    { label: "Today's Appointments", value: summary?.appointmentsToday, icon: CalendarCheck, color: 'text-purple-300', iconBg: 'bg-purple-800/80' },
+    { label: 'Pending Lab Orders', value: summary?.pendingLabOrders, icon: FlaskConical, color: 'text-emerald-400', iconBg: 'bg-emerald-800/80' },
+    { label: 'Pending Prescriptions', value: summary?.pendingPrescriptions, icon: Pill, color: 'text-rose-400', iconBg: 'bg-red-900/90' },
   ]
 
   return (
@@ -943,14 +1036,15 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void } = {}) {
             </div>
           </div>
 
+          {summaryError && <p className="mb-3 rounded-lg border border-rose-900 bg-rose-950/40 p-3 text-xs text-rose-300" role="alert">{summaryError}</p>}
           <section className="mb-5 grid grid-cols-2 gap-2.5 lg:grid-cols-5" aria-label="Hospital statistics">
-            {statCards.map(({ label, value, trend, note, icon: Icon, color, trendColor, iconBg }) => (
+            {statCards.map(({ label, value, icon: Icon, color, iconBg }) => (
               <article className="relative flex min-h-[145px] justify-between overflow-hidden rounded-xl border border-[#273143] bg-gradient-to-br from-[#1d2736] to-[#1b2432] p-3.5 shadow-lg shadow-black/10 sm:min-h-[165px] sm:p-5" key={label}>
                 <div className="relative z-10 flex min-w-0 flex-col">
                   <span className="text-[10px] font-medium leading-snug text-slate-400 sm:text-xs">{label}</span>
-                  <strong className={`mt-2 text-2xl font-bold leading-none tracking-tight sm:text-[27px] ${color}`}>{value}</strong>
-                  <span className={`mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap text-[9px] font-semibold sm:mt-5 sm:text-[11px] ${trendColor}`}>
-                    {trend}<span className="font-normal text-slate-400">{note}</span>
+                  <strong className={`mt-2 text-2xl font-bold leading-none tracking-tight sm:text-[27px] ${color}`}>{value?.toLocaleString() ?? '—'}</strong>
+                  <span className="mt-4 text-[9px] text-slate-400 sm:mt-5 sm:text-[11px]">
+                    {isLocalDemoMode ? 'Demo data' : 'Live database value'}
                   </span>
                 </div>
                 <span className={`grid size-10 shrink-0 place-items-center rounded-lg text-white/90 sm:size-[50px] ${iconBg}`}>
@@ -963,14 +1057,13 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void } = {}) {
             ))}
             <article className="relative col-span-2 min-h-[126px] overflow-hidden rounded-xl border border-[#273143] border-l-[3px] border-l-purple-500 bg-gradient-to-br from-[#1d2736] to-[#1b2432] p-4 shadow-lg shadow-black/10 lg:col-span-1 lg:min-h-[165px] lg:p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-300">Monthly Revenue</span>
+                <span className="text-xs font-semibold text-slate-300">Unpaid Invoices</span>
                 <span className="grid size-9 place-items-center rounded-lg bg-purple-900/80 text-purple-200"><DollarSign size={21} /></span>
               </div>
               <div className="mt-3 flex items-baseline gap-2 lg:mt-5">
-                <strong className="text-[22px] font-bold tracking-tight text-slate-100">$983.2K</strong>
-                <span className="text-[10px] font-semibold text-emerald-400">↗ 8.1%</span>
+                <strong className="text-[22px] font-bold tracking-tight text-slate-100">{summary?.unpaidInvoices.toLocaleString() ?? '—'}</strong>
               </div>
-              <span className="mt-1 block text-[10px] text-slate-400">$86.4K more than last month</span>
+              <span className="mt-1 block text-[10px] text-slate-400">Low stock medicines: {summary?.lowStockMedicines.toLocaleString() ?? '—'}</span>
               <div className="absolute inset-x-4 bottom-4 h-[3px] rounded-full bg-purple-950"><span className="block h-full w-[72%] rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-400" /></div>
             </article>
           </section>

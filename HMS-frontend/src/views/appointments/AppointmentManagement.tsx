@@ -3,6 +3,7 @@ import type { Appointment as ApiAppointment } from '../../models/appointment'
 import { appointmentService } from '../../services/appointmentService'
 import { doctorService } from '../../services/doctorService'
 import { patientService } from '../../services/patientService'
+import { isLocalDemoMode } from '../../services/api'
 import {
   ArrowLeft,
   Bell,
@@ -168,7 +169,7 @@ function AppointmentManagement({
   onBilling: () => void
   onReports: () => void
 }) {
-  const [appointments, setAppointments] = useState(initialAppointments)
+  const [appointments, setAppointments] = useState(isLocalDemoMode ? initialAppointments : [])
   const [patientOptions, setPatientOptions] = useState<Array<{ id: number; name: string }>>([])
   const [doctorOptions, setDoctorOptions] = useState<Array<{ id: number; name: string; specialty: string }>>([])
   const [activePage, setActivePage] = useState<AppointmentPage>('Appointments')

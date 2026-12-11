@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import { patientService } from '../../services/patientService'
 import { medicalRecordService } from '../../services/medicalRecordService'
+import { isLocalDemoMode } from '../../services/api'
 import { pharmacyService } from '../../services/pharmacyService'
 import type { Patient } from '../../models/patient'
 import type { MedicalRecord as ApiMedicalRecord, PatientVitals } from '../../models/clinical'
@@ -194,10 +195,10 @@ function MedicalRecordsDashboard({
   onBilling: () => void
   onReports: () => void
 }) {
-  const [records, setRecords] = useState(initialRecords)
+  const [records, setRecords] = useState(isLocalDemoMode ? initialRecords : [])
   const [patientRows, setPatientRows] = useState<Patient[]>([])
   const [activePage, setActivePage] = useState<MedicalPage>('Dashboard')
-  const [selectedPatientId, setSelectedPatientId] = useState(initialRecords[0].id)
+  const [selectedPatientId, setSelectedPatientId] = useState(isLocalDemoMode ? initialRecords[0].id : '')
   const [patientSearch, setPatientSearch] = useState('')
   const [modal, setModal] = useState<MedicalModal>(null)
   const [notice, setNotice] = useState('')
