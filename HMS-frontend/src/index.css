@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --hms-light-background: #f8fafc;
   --hms-light-surface: #ffffff;
   --hms-light-subtle: #f1f5f9;
@@ -14,10 +14,15 @@
   color-scheme: light;
 }
 
+:root[data-theme="dark"] .admin-theme-surface {
+  color-scheme: dark;
+}
+
 :root[data-theme="light"] .admin-theme-surface,
 :root[data-theme="light"] .admin-theme-surface[class~="text-slate-200"] {
   color: var(--hms-light-text) !important;
   background-color: var(--hms-light-background) !important;
+  color-scheme: light;
 }
 
 :root[data-theme="light"] .admin-theme-surface [class*="bg-[#070b14]"],
@@ -40,11 +45,21 @@
   background-image: none !important;
 }
 
+:root[data-theme="light"] .admin-theme-surface [class*="bg-gradient-to-br"][class*="from-[#1c2635]"],
 :root[data-theme="light"] .admin-theme-surface [class*="bg-gradient-to-br"][class*="from-[#171f2d]"],
 :root[data-theme="light"] .admin-theme-surface [class*="bg-[#1d2436]"] {
   color: var(--hms-light-text) !important;
   background-color: var(--hms-light-surface) !important;
   background-image: none !important;
+}
+
+:root[data-theme="light"] .admin-theme-surface [class*="border-white/10"] {
+  border-color: var(--hms-light-border) !important;
+}
+
+:root[data-theme="light"] .admin-theme-surface svg line {
+  stroke: var(--hms-light-border);
+  stroke-opacity: 1;
 }
 
 :root[data-theme="light"] .admin-theme-surface [class*="border-[#"] {

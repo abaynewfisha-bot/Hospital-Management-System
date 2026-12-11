@@ -31,7 +31,6 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
     window.localStorage.setItem(colorThemeKey, theme)
   }, [theme])
 
