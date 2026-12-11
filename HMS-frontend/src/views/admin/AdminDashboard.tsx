@@ -31,6 +31,7 @@ import {
   Search,
   Settings,
   ShieldPlus,
+  Sun,
   Stethoscope,
   UserRound,
   UserRoundCheck,
@@ -246,7 +247,7 @@ function AdminUsers({ onBack }: { onBack: () => void }) {
   const filtered = users.filter((user) => `${user.firstName} ${user.lastName} ${user.email} ${user.role}`.toLowerCase().includes(search.toLowerCase()))
 
   return (
-    <main className="min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
+    <main className="admin-theme-surface min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
       <div className="mx-auto max-w-6xl">
         <button onClick={onBack} className="mb-5 flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ChevronsRight size={16} className="rotate-180" /> Back to overview</button>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -310,7 +311,7 @@ function AdminDepartments({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
+    <main className="admin-theme-surface min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
       <div className="mx-auto max-w-5xl">
         <button onClick={onBack} className="mb-5 flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ChevronsRight size={16} className="rotate-180" /> Back to overview</button>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -382,7 +383,7 @@ function AdminSystemSettings({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <main className="min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
+    <main className="admin-theme-surface min-h-screen bg-[#070b14] px-5 py-6 text-slate-200">
       <div className="mx-auto max-w-4xl">
         <button onClick={onBack} className="mb-5 flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ChevronsRight size={16} className="rotate-180" /> Back to overview</button>
         <h1 className="m-0 text-xl font-bold">System Settings</h1>
@@ -715,7 +716,15 @@ function NurseManagement({ onBack }: { onBack: () => void }) {
   )
 }
 
-function AdminDashboard({ onLogout }: { onLogout?: () => void } = {}) {
+function AdminDashboard({
+  onLogout,
+  theme = 'dark',
+  onToggleTheme,
+}: {
+  onLogout?: () => void
+  theme?: 'dark' | 'light'
+  onToggleTheme?: () => void
+} = {}) {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [activeSection, setActiveSection] = useState('Overview')
   const [activeTopLink, setActiveTopLink] = useState('Admin')
@@ -885,7 +894,7 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void } = {}) {
   ]
 
   return (
-    <div className="min-h-screen min-w-[360px] bg-[#070b14] font-sans text-slate-200">
+    <div className="admin-theme-surface min-h-screen min-w-[360px] bg-[#070b14] font-sans text-slate-200">
       <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-[#202737] bg-[#080c15]/95 px-3 backdrop-blur-xl sm:gap-4 sm:px-5 lg:px-[30px]">
         <a className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-violet-400 no-underline sm:w-36 sm:text-xl" href="#" aria-label="AstroCare home">
           <span className="grid size-6 place-items-center rounded-full bg-gradient-to-br from-violet-400 to-indigo-700 text-white shadow-lg shadow-violet-500/20">
@@ -943,8 +952,15 @@ function AdminDashboard({ onLogout }: { onLogout?: () => void } = {}) {
               </div>
             )}
           </div>
-          <button className="hidden size-8 place-items-center rounded-lg text-amber-300 transition hover:bg-white/5 sm:grid" aria-label="Dark theme enabled">
-            <Moon size={18} fill="currentColor" />
+          <button
+            type="button"
+            className="grid size-8 place-items-center rounded-lg text-amber-300 transition hover:bg-white/5"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={theme === 'light'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={onToggleTheme}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <button
             className="flex items-center gap-2 text-xs font-medium text-slate-200"

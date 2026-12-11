@@ -1,1 +1,63 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --hms-light-background: #f8fafc;
+  --hms-light-surface: #ffffff;
+  --hms-light-subtle: #f1f5f9;
+  --hms-light-text: #1e293b;
+  --hms-light-muted: #64748b;
+  --hms-light-border: #e2e8f0;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="light"] .admin-theme-surface,
+:root[data-theme="light"] .admin-theme-surface[class~="text-slate-200"] {
+  color: var(--hms-light-text) !important;
+  background-color: var(--hms-light-background) !important;
+}
+
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#070b14]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#080c15]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#0b101a]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#111925]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#121a27]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#141a27]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#151c2a]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#171f2d]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#18212e]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#202838]"] {
+  color: var(--hms-light-text) !important;
+  background-color: var(--hms-light-surface) !important;
+}
+
+:root[data-theme="light"] .admin-theme-surface [class*="bg-gradient-to-br"][class*="from-[#1d2736]"] {
+  color: var(--hms-light-text) !important;
+  background-color: var(--hms-light-surface) !important;
+  background-image: none !important;
+}
+
+:root[data-theme="light"] .admin-theme-surface [class*="bg-gradient-to-br"][class*="from-[#171f2d]"],
+:root[data-theme="light"] .admin-theme-surface [class*="bg-[#1d2436]"] {
+  color: var(--hms-light-text) !important;
+  background-color: var(--hms-light-surface) !important;
+  background-image: none !important;
+}
+
+:root[data-theme="light"] .admin-theme-surface [class*="border-[#"] {
+  border-color: var(--hms-light-border) !important;
+}
+
+:root[data-theme="light"] .admin-theme-surface [class~="text-slate-100"],
+:root[data-theme="light"] .admin-theme-surface [class~="text-slate-200"],
+:root[data-theme="light"] .admin-theme-surface [class~="text-slate-300"] {
+  color: var(--hms-light-text) !important;
+}
+
+:root[data-theme="light"] .admin-theme-surface [class~="text-slate-400"],
+:root[data-theme="light"] .admin-theme-surface [class~="text-slate-500"] {
+  color: var(--hms-light-muted) !important;
+}

@@ -15,12 +15,25 @@ import { accessTokenKey, ApiError, isLocalDemoMode } from './services/api'
 import { getCurrentUser, logout } from './services/authService'
 
 type Workspace = 'home' | 'patients' | 'appointments' | 'pharmacy' | 'laboratory' | 'medicalRecords' | 'billing' | 'reports'
+type ColorTheme = 'dark' | 'light'
+const colorThemeKey = 'hms.colorTheme'
+
+function getInitialTheme(): ColorTheme {
+  return window.localStorage.getItem(colorThemeKey) === 'light' ? 'light' : 'dark'
+}
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
+  const [theme, setTheme] = useState<ColorTheme>(getInitialTheme)
   const [checkingSession, setCheckingSession] = useState(() => !isLocalDemoMode && Boolean(window.localStorage.getItem(accessTokenKey)))
   const [sessionError, setSessionError] = useState('')
   const [workspace, setWorkspace] = useState<Workspace>('home')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    window.localStorage.setItem(colorThemeKey, theme)
+  }, [theme])
 
   useEffect(() => {
     if (isLocalDemoMode) return
@@ -69,7 +82,11 @@ function App() {
       case 'accountant':
         return <BillingDashboard onBack={() => setWorkspace('home')} onLogout={signOut} onPatients={() => setWorkspace('patients')} onAppointments={() => setWorkspace('appointments')} onPharmacy={() => setWorkspace('pharmacy')} onLaboratory={() => setWorkspace('laboratory')} onMedicalRecords={() => setWorkspace('medicalRecords')} onReports={() => setWorkspace('reports')} />
       default:
-        return <AdminDashboard onLogout={signOut} />
+        return <AdminDashboard
+          onLogout={signOut}
+          theme={theme}
+          onToggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+        />
     }
   }
 
